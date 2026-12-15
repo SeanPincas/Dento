@@ -25,9 +25,19 @@ a{
   color: inherit;
 }
 
+/* The page fills at least the window, with the footer at the bottom even
+   when the content is short (e.g. My Orders with one order). */
+#root{
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
 .app{
   width: 80%;
-  margin: auto;
+  margin: 0 auto;
+  flex: 1 0 auto;
 }
 
 /* Phones and tablets get a bottom nav (components/BottomNav); keep the end

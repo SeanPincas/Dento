@@ -6,7 +6,9 @@ const orderSchema = new mongoose.Schema({
     amount: { type: Number, required: true },
     address: { type: Object, required: true },
     status: { type: String, default: "Food Processing" },
-    date: { type: Date, default: Date.now() },
+    // Date.now (not Date.now()): stamp each order when it is placed, not once
+    // when the server starts.
+    date: { type: Date, default: Date.now },
     payment: { type: Boolean, default: false },
 })
 

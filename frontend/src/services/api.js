@@ -19,6 +19,7 @@ export const api = {
   register: (details) => body(http.post('/api/user/register', details)),
   // Throwaway guest account ("Continue as Guest").
   guest: () => body(http.post('/api/user/guest')),
+  profile: (token) => body(http.post('/api/user/me', {}, withToken(token))),
 
   // Cart (signed-in users)
   getCart: (token) => body(http.post('/api/cart/get', {}, withToken(token))),

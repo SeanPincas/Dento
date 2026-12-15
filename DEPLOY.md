@@ -23,6 +23,12 @@ Deploy in this order, because each step needs the URL from the one before.
      to take real payments.
    - `FRONTEND_URL`: fill in after step 2 (the customer site's Vercel URL), then
      redeploy. For now any placeholder, e.g. `https://example.com`.
+   - `PUBLIC_API_URL`: this service's own `https://….onrender.com` address (add it
+     once you know it, then redeploy). Stripe's checkout page then shows each
+     dish's photo.
+   - Optional `DEMO_MODE=false`: hides the test-card hint on Stripe's page (the
+     customer site has its own `VITE_DEMO_MODE=false`). Leave both unset for the
+     portfolio demo.
 3. Wait for the deploy, then open `https://<your-service>.onrender.com/` and check
    it says **API Working**. Note this URL.
 
