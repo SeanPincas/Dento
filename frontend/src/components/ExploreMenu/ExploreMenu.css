@@ -189,11 +189,33 @@
 }
 
 .kaiten-belt-surface {
+    position: relative;
     height: 100%;
+    overflow: hidden;
     transform: rotateX(58deg);
     transform-origin: bottom;
+}
+
+/* The slats: one slat wider than the belt, slid left by up to one slat with
+   a transform (KaitenBelt / KaitenLoop), which the graphics card handles
+   without repainting the tilted surface. */
+.kaiten-belt-slats {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: calc(100% + var(--slat));
     background: repeating-linear-gradient(90deg, #3d6b36 0 calc(var(--slat) - 4px), #2a5424 calc(var(--slat) - 4px) var(--slat));
+    will-change: transform;
+}
+
+/* Brown lip along the far edge, above the slats. */
+.kaiten-belt-surface::after {
+    content: '';
+    position: absolute;
+    inset: 0;
     box-shadow: inset 0 8px 0 #ad7230;
+    pointer-events: none;
 }
 
 .kaiten-window {

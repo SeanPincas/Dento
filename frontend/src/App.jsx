@@ -20,8 +20,9 @@ const App = () => {
 
   return (
     <>
-      {showLogin && <LoginPopup setShowLogin={setShowLogin} />}
       {showSearch && <SearchPopup setShowSearch={setShowSearch} />}
+      {/* After search, so it opens on top when adding from the search pop-up. */}
+      {showLogin && <LoginPopup setShowLogin={setShowLogin} />}
       <div className='app'>
         <Navbar setShowLogin={setShowLogin} />
         <Routes>

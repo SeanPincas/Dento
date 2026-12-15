@@ -51,8 +51,9 @@ const KaitenLoop = ({ items, category, onPick }) => {
   useEffect(() => {
     const s = state.current
     const reduceMotion = prefersReducedMotion()
-    let frame
+    let frame = 0
     let last = performance.now()
+    let onScreen = true
 
     const tick = (now) => {
       const dt = Math.min((now - last) / 1000, 0.1)
@@ -80,14 +81,28 @@ const KaitenLoop = ({ items, category, onPick }) => {
           el.style.visibility = x > -dish - 1 && x < width + 1 ? 'visible' : 'hidden'
         })
         const slat = ((s.offset % SLAT) + SLAT) % SLAT
-        if (upperBelt.current) upperBelt.current.style.backgroundPositionX = `${-slat}px`
-        if (lowerBelt.current) lowerBelt.current.style.backgroundPositionX = `${slat}px`
+        if (upperBelt.current) upperBelt.current.style.transform = `translateX(${-slat}px)`
+        // The lower belt runs the other way; the strip only extends right, so shift within [-SLAT, 0).
+        if (lowerBelt.current) lowerBelt.current.style.transform = `translateX(${slat - SLAT}px)`
       }
-      frame = requestAnimationFrame(tick)
+      // Off screen the loop stops; the observer below restarts it.
+      frame = onScreen ? requestAnimationFrame(tick) : 0
     }
 
     frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
+    // Run only while the belt is on screen (it used to run all the time).
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting
+      if (onScreen && !frame) {
+        last = performance.now()
+        frame = requestAnimationFrame(tick)
+      }
+    })
+    observer.observe(wrapRef.current)
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
   }, [count])
 
   // Glide one screen of plates along the loop, then wait 3s before running on.
@@ -109,7 +124,10 @@ const KaitenLoop = ({ items, category, onPick }) => {
   const counter = (beltRef, sampleRef, className = '') => (
     <div className={`kaiten-bar ${className}`} aria-hidden='true'>
       <div className='kaiten-belt'>
-        <div className='kaiten-belt-surface' ref={beltRef} />
+        <div className='kaiten-belt-surface'>
+          {/* Slats slide by transform, so the tilted belt isn't repainted each frame. */}
+          <div className='kaiten-belt-slats' ref={beltRef} />
+        </div>
       </div>
       <div className='kaiten-window'>
         <div className='kaiten-track'>

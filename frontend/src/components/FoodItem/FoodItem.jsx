@@ -1,6 +1,5 @@
-import React, { useContext, useEffect, useState } from 'react'
+import React, { memo, useEffect, useState } from 'react'
 import './FoodItem.css'
-import { StoreContext } from '../../context/StoreContext'
 import { CATEGORY_JP } from '../../utils/dishSearch'
 import { imageUrl } from '../../services/api'
 import { formatPrice } from '../../utils/format'
@@ -13,10 +12,10 @@ import { StarIcon } from '../ui/Icons/Icons'
 // Temporarily off: hide the round count while a dish isn't in the order.
 const SHOW_ZERO_COUNT = false
 
-const FoodItem = ({ id, name, price, description, image, category, rating = 4, located = false }) => {
-
-  const { cartItems } = useContext(StoreContext)
-  const qty = cartItems?.[id] ?? 0
+// Memoised: FoodDisplay passes this dish's own `qty`, so a card only
+// re-renders when its dish, its count or its highlight changes (not when
+// another dish is added or a pop-up opens).
+const FoodItem = memo(({ id, name, price, description, image, category, rating = 4, qty = 0, located = false }) => {
   const [pinned, setPinned] = useState(false)
 
   // Opened from the order slip: hold the panel open while highlighted so
@@ -27,7 +26,7 @@ const FoodItem = ({ id, name, price, description, image, category, rating = 4, l
 
   return (
     <article id={`dish-${id}`} className={`food-item${pinned ? ' open' : ''}${located ? ' is-located' : ''}`}>
-      <img className='food-item-image' src={imageUrl(image)} alt={name} />
+      <img className='food-item-image' src={imageUrl(image)} alt={name} loading='lazy' decoding='async' />
       <span className='food-item-jp' aria-hidden='true'>{CATEGORY_JP[category] ?? ''}</span>
       <span className='food-item-price'>{formatPrice(price)}</span>
 
@@ -61,12 +60,13 @@ const FoodItem = ({ id, name, price, description, image, category, rating = 4, l
           <p className='food-item-desc'>{description}</p>
           <div className='food-item-qty'>
             <label htmlFor={`qty-${id}`}>Quantity</label>
-            <QuantityStepper itemId={id} itemName={name} inputId={`qty-${id}`} variant='glass' />
+            <QuantityStepper itemId={id} itemName={name} qty={qty} inputId={`qty-${id}`} variant='glass' />
           </div>
         </div>
       </div>
     </article>
   )
-}
+})
+FoodItem.displayName = 'FoodItem'
 
 export default FoodItem

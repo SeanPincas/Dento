@@ -49,7 +49,7 @@ const OrderTray = ({ onLocate, readOnly = false }) => {
   const lineContent = (item, index) => (
     <>
       <span className='order-slip-no'>{String(index + 1).padStart(2, '0')}</span>
-      <img className='order-slip-thumb' src={imageUrl(item.image)} alt='' />
+      <img className='order-slip-thumb' src={imageUrl(item.image)} alt='' loading='lazy' decoding='async' />
       <span className='order-slip-name'>{item.name}</span>
       <span className='order-slip-qty'>×{cartItems[item._id]}</span>
       <span className='order-slip-dots' aria-hidden='true' />

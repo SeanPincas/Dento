@@ -2,6 +2,12 @@
 .food-item{
     position: relative;
     height: 350px;
+    /* Shown while the photo is still loading. */
+    background: #e9dfcf;
+    /* Cards off screen are not drawn (photo, glass blur and all) until they
+       come near the view; the browser keeps 350px for each in the meantime. */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 350px;
     border-radius: 22px;
     overflow: hidden;
     color: white;
@@ -231,6 +237,7 @@
 @media (max-width: 575px){
     .food-item{
         height: 250px;
+        contain-intrinsic-size: auto 250px;
         border-radius: 18px;
     }
     .food-item-jp{

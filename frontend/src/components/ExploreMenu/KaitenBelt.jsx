@@ -1,4 +1,4 @@
-import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { CATEGORY_JP as JAPANESE_NAMES } from '../../utils/dishSearch'
 import CeramicPlate from '../ui/CeramicPlate/CeramicPlate'
 import { ChevronIcon } from '../ui/Icons/Icons'
@@ -15,8 +15,7 @@ export const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 
 // `direction` 1 runs right-to-left, -1 left-to-right. `copies` is how many
 // times the plates are repeated so a short list still fills the screen
 // while it loops (every copy after the first is hidden from screen readers).
-// With showArrows false the parent drives it through ref.current.slide(step).
-const KaitenBelt = forwardRef(({ items, category, onPick, direction = 1, copies = 2, label, className = '', showArrows = true }, ref) => {
+const KaitenBelt = ({ items, category, onPick, direction = 1, copies = 2, label, className = '' }) => {
   const trackRef = useRef(null)
   const beltRef = useRef(null)
   const windowRef = useRef(null)
@@ -27,8 +26,9 @@ const KaitenBelt = forwardRef(({ items, category, onPick, direction = 1, copies 
   useEffect(() => {
     const state = belt.current
     const reduceMotion = prefersReducedMotion()
-    let frame
+    let frame = 0
     let last = performance.now()
+    let onScreen = true
 
     const tick = (now) => {
       const dt = Math.min((now - last) / 1000, 0.1)
@@ -48,14 +48,27 @@ const KaitenBelt = forwardRef(({ items, category, onPick, direction = 1, copies 
         const wrapped = ((state.offset % loopWidth) + loopWidth) % loopWidth
         track.style.transform = `translateX(${-wrapped}px)`
         if (beltRef.current) {
-          beltRef.current.style.backgroundPositionX = `${-(((state.offset % SLAT) + SLAT) % SLAT)}px`
+          beltRef.current.style.transform = `translateX(${-(((state.offset % SLAT) + SLAT) % SLAT)}px)`
         }
       }
-      frame = requestAnimationFrame(tick)
+      // Off screen the loop stops; the observer below restarts it.
+      frame = onScreen ? requestAnimationFrame(tick) : 0
     }
 
     frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
+    // Run only while the belt is on screen (it used to run all the time).
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting
+      if (onScreen && !frame) {
+        last = performance.now()
+        frame = requestAnimationFrame(tick)
+      }
+    })
+    observer.observe(windowRef.current)
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
   }, [direction, copies])
 
   const slide = (step) => {
@@ -73,8 +86,6 @@ const KaitenBelt = forwardRef(({ items, category, onPick, direction = 1, copies 
     state.resumeAt = start + GLIDE_MS + RESUME_DELAY
   }
 
-  useImperativeHandle(ref, () => ({ slide }))
-
   const setHovered = (value) => { belt.current.hovered = value }
 
   const renderPlates = (copy) =>
@@ -91,9 +102,12 @@ const KaitenBelt = forwardRef(({ items, category, onPick, direction = 1, copies 
   return (
     <div className={`kaiten-bar ${className}`} role='group' aria-label={label}>
       <div className='kaiten-belt' aria-hidden='true'>
-        <div className='kaiten-belt-surface' ref={beltRef} />
+        <div className='kaiten-belt-surface'>
+          {/* Slats slide by transform, so the tilted belt isn't repainted each frame. */}
+          <div className='kaiten-belt-slats' ref={beltRef} />
+        </div>
       </div>
-      {showArrows && <KaitenArrows onSlide={slide} />}
+      <KaitenArrows onSlide={slide} />
       {/* Hovering or focusing a plate holds the belt still; the arrows do not,
           so the belt always restarts 3 seconds after an arrow click. */}
       <div
@@ -111,7 +125,7 @@ const KaitenBelt = forwardRef(({ items, category, onPick, direction = 1, copies 
       <div className='kaiten-counter' aria-hidden='true' />
     </div>
   )
-})
+}
 
 // One plate with its name tag. Repeated copies (hidden) are skipped by
 // screen readers and the keyboard.

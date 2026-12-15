@@ -20,7 +20,8 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: url('/header_img.png') center / cover no-repeat;
+    /* WebP, 137KB (the PNG was 2MB); a 960px version on phones (below). */
+    background: url('/header_img.webp') center / cover no-repeat;
     transform: scaleX(-1);
     z-index: -2;
 }
@@ -200,4 +201,9 @@
     .header-contents p { font-size: 16px; }
     .header-search { padding-left: 16px; }
     .header-search button { padding: 0 18px; }
+}
+
+/* Phones: the smaller hero photo (74KB). */
+@media (max-width: 750px) {
+    .header::before { background-image: url('/header_img-960.webp'); }
 }

@@ -72,3 +72,64 @@
     font-weight: 500;
     cursor: pointer;
 }
+
+/* Continue as guest: an outlined second choice under the main button. */
+.login-popup-guest{
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: -8px;
+}
+
+.login-popup-or{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #9a9a9a;
+}
+
+.login-popup-or::before,
+.login-popup-or::after{
+    content: '';
+    flex: 1;
+    border-top: 1px solid #e6e0d6;
+}
+
+.login-popup-container .login-popup-guest-btn{
+    background: #fffdf9;
+    color: #033500;
+    border: 1.5px solid #033500;
+    font: inherit;
+    font-weight: 500;
+    transition: background 0.2s, color 0.2s;
+}
+
+.login-popup-container .login-popup-guest-btn:hover{
+    background: #033500;
+    color: white;
+}
+
+.login-popup-container .login-popup-guest-btn:disabled{
+    cursor: default;
+    opacity: 0.7;
+}
+
+.login-popup-guest small{
+    font-size: 12px;
+    line-height: 1.45;
+    color: #8a8a8a;
+}
+
+/* Shown when the pop-up opened because a signed-out visitor added a dish. */
+.login-popup-reason{
+    margin-top: -10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #f6efe6;
+    color: #6b4517;
+    font-size: 13px;
+    line-height: 1.45;
+}

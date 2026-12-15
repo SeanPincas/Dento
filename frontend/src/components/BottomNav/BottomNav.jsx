@@ -25,7 +25,7 @@ function useHomeSection(pathname) {
 // Phone and tablet navigation: Home, Menu, the raised Order (伝票) button with
 // the plate count, Search and Account. Shown at 1050px and below.
 const BottomNav = () => {
-  const { token, signOut, slipOpen, setSlipOpen, setShowLogin, setShowSearch, getCartCount } = useContext(StoreContext)
+  const { token, isGuest, signOut, slipOpen, setSlipOpen, setShowLogin, setShowSearch, getCartCount } = useContext(StoreContext)
   const [accountOpen, setAccountOpen] = useState(false)
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -113,7 +113,7 @@ const BottomNav = () => {
             <span className='account-sheet-mark' aria-hidden='true'>会</span>
             <span>
               <b>Account</b>
-              <small>Signed in</small>
+              <small>{isGuest ? 'Guest session (temporary)' : 'Signed in'}</small>
             </span>
           </div>
           <ul className='account-sheet-list'>

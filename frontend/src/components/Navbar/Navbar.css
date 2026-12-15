@@ -29,7 +29,7 @@
 }
 
 .navbar::before{
-    background: url('/header_img.png') center 45% / cover no-repeat;
+    background: url('/header_img.webp') center 45% / cover no-repeat;
     transform: scaleX(-1);
 }
 
@@ -301,5 +301,12 @@
     }
     .navbar-logo-link{
         padding: 3px 10px;
+    }
+}
+
+/* Phones: the smaller hero photo in the bar too. */
+@media (max-width:750px) {
+    .navbar::before{
+        background-image: url('/header_img-960.webp');
     }
 }

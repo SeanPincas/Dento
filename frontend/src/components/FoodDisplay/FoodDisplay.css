@@ -454,3 +454,9 @@
         row-gap: 12px;
     }
 }
+
+/* Invisible marker after the last card: when it nears the screen, the next
+   batch of cards is added (lazy rendering in FoodDisplay.jsx). */
+.food-display-more{
+    height: 1px;
+}

@@ -10,6 +10,12 @@ import { prefersReducedMotion } from '../../utils/motion'
 import CeramicPlate from '../ui/CeramicPlate/CeramicPlate'
 import { ChopsticksIcon } from '../ui/Icons/Icons'
 
+// Cards are rendered in batches as you scroll (82 photos at once made the
+// page slow to open): this many first, then this many more each time the end
+// of the list comes within LOAD_AHEAD of the screen.
+const CARD_BATCH = 15
+const LOAD_AHEAD = '900px'
+
 const FLIGHT_MS = 900    // plate flight from the belt to the dock
 const FLYER_SIZE = 160   // rendered size of the flying plate before scaling
 
@@ -17,7 +23,7 @@ const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2
 
 const FoodDisplay = ({ category, setCategory, grab }) => {
 
-  const { food_list, locateRequest, setLocateRequest } = useContext(StoreContext)
+  const { food_list, cartItems, locateRequest, setLocateRequest } = useContext(StoreContext)
   const [locatedId, setLocatedId] = useState(null)
   const locateTimer = useRef(null)
   const [inFlight, setInFlight] = useState(false)
@@ -32,6 +38,33 @@ const FoodDisplay = ({ category, setCategory, grab }) => {
     () => food_list.filter((item) => category === 'All' || item.category === category),
     [food_list, category]
   )
+
+  // Lazy rendering: how many cards are on the page so far.
+  const [visibleCount, setVisibleCount] = useState(CARD_BATCH)
+  const moreRef = useRef(null)
+  // A dish being located from the slip is always rendered, however far down.
+  const locatedIndex = locatedId ? dishes.findIndex((item) => item._id === locatedId) : -1
+  const shownCount = Math.max(visibleCount, locatedIndex + 1)
+  const shownDishes = dishes.slice(0, shownCount)
+
+  // A new category starts again with one batch...
+  useEffect(() => { setVisibleCount(CARD_BATCH) }, [category])
+  // ...but keeps a located dish (and everything above it) on the page.
+  useEffect(() => {
+    if (locatedIndex >= 0) setVisibleCount((count) => Math.max(count, locatedIndex + 1))
+  }, [locatedIndex])
+
+  // Add the next batch when the end of the list nears the screen. A fresh
+  // observer after each batch re-checks at once, in case the end is still near.
+  useEffect(() => {
+    const marker = moreRef.current
+    if (!marker || shownCount >= dishes.length) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setVisibleCount((count) => count + CARD_BATCH)
+    }, { rootMargin: `${LOAD_AHEAD} 0px` })
+    observer.observe(marker)
+    return () => observer.disconnect()
+  }, [shownCount, dishes.length])
 
   const isAll = category === 'All'
   const categoryImage = menu_list.find((m) => m.menu_name === category)?.menu_image
@@ -159,8 +192,9 @@ const FoodDisplay = ({ category, setCategory, grab }) => {
 
       <div className='food-display-main'>
       {dishes.length > 0 ? (
+        <>
         <div className="food-display-list">
-          {dishes.map((item) => (
+          {shownDishes.map((item) => (
             <FoodItem
               key={item._id}
               id={item._id}
@@ -170,10 +204,15 @@ const FoodDisplay = ({ category, setCategory, grab }) => {
               image={item.image}
               category={item.category}
               rating={item.rating}
+              qty={cartItems?.[item._id] ?? 0}
               located={locatedId === item._id}
             />
           ))}
         </div>
+        {shownCount < dishes.length && (
+          <div ref={moreRef} className='food-display-more' aria-hidden='true' />
+        )}
+        </>
       ) : (
         <div className='food-display-empty'>
           <p>

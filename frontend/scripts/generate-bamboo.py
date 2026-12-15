@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """
-Generates the realistic bamboo groves used behind the counter section
-(frontend/public/bamboo/grove-left.svg and grove-right.svg).
+Draws the realistic bamboo groves used behind the counter section.
+
+The site doesn't load these SVGs directly (animating them was slow): run
+scripts/build-bamboo-layers.py after changing anything here, which turns the
+drawing into the WebP layers in public/bamboo. Running this file on its own
+only writes preview SVGs to scripts/bamboo-preview/.
 
 The drawing is procedural but seeded, so every run gives the same result.
 Change SEED_LEFT / SEED_RIGHT for a different arrangement, then run from the
 frontend folder:
 
-    python3 scripts/generate-bamboo.py
+    python3 scripts/build-bamboo-layers.py
 
 Each grove: tapered stalks with per-section tints, raised joints (light on top,
 shadow below) with the pale waxy band, branches and twigs, and drooping leaves
@@ -251,7 +255,9 @@ SEED_RIGHT = 23
 
 if __name__ == "__main__":
     import os
-    out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "bamboo")
+    # The site uses the layers made by build-bamboo-layers.py (which calls svg()
+    # directly); these SVGs are just previews for looking at the drawing.
+    out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bamboo-preview")
     os.makedirs(out_dir, exist_ok=True)
     for name, seed, mirror in (("grove-left.svg", SEED_LEFT, False), ("grove-right.svg", SEED_RIGHT, True)):
         with open(os.path.join(out_dir, name), "w", encoding="utf-8") as fh:

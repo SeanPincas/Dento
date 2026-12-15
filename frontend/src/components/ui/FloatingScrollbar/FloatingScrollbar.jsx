@@ -11,12 +11,18 @@ const ROLL_DEG_PER_PX = -0.25 // the roll turns (anticlockwise going down) as th
 // scrolling are untouched. The roll shows where you are, turns as you scroll
 // and can be dragged. It rides the right edge on every screen size;
 // it stops above the bottom nav. Decorative for assistive tech.
+//
+// While scrolling, the knob is moved and turned directly (at most once per
+// frame, with transforms) instead of through React state, so scrolling never
+// re-renders it. State only changes when it appears/disappears or fades.
 const FloatingScrollbar = () => {
-  const [pos, setPos] = useState({ top: 0, visible: false, roll: 0 })
+  const [visible, setVisible] = useState(false)
   const [active, setActive] = useState(false)
   const knobRef = useRef(null)
+  const rollRef = useRef(null)
   const drag = useRef(null)
   const idleTimer = useRef(null)
+  const frame = useRef(0)
 
   // Space the knob can travel in: the window minus the bottom nav (if shown).
   const travel = () => {
@@ -25,42 +31,50 @@ const FloatingScrollbar = () => {
     return { size, length: window.innerHeight - bottomNav - EDGE_GAP * 2 - size }
   }
 
-  const measure = useCallback(() => {
-    const root = document.documentElement
-    const scrollable = root.scrollHeight - window.innerHeight
-    if (scrollable <= 1) {
-      setPos((p) => (p.visible ? { ...p, visible: false } : p))
-      return
-    }
-    const { length } = travel()
+  // Place and turn the knob for the current scroll position.
+  const update = useCallback(() => {
+    frame.current = 0
+    const scrollable = document.documentElement.scrollHeight - window.innerHeight
+    const canScroll = scrollable > 1
+    setVisible(canScroll) // no re-render when unchanged
+    const knob = knobRef.current
+    if (!canScroll || !knob) return
     const progress = Math.min(1, Math.max(0, window.scrollY / scrollable))
-    setPos({ top: EDGE_GAP + progress * Math.max(0, length), visible: true, roll: window.scrollY * ROLL_DEG_PER_PX })
+    const top = EDGE_GAP + progress * Math.max(0, travel().length)
+    knob.style.transform = `translate3d(0, ${top}px, 0)`
+    if (rollRef.current) rollRef.current.style.transform = `rotate(${window.scrollY * ROLL_DEG_PER_PX}deg)`
   }, [])
+
+  // Many scroll events can fire per frame; handle them once per frame.
+  const scheduleUpdate = useCallback(() => {
+    if (!frame.current) frame.current = requestAnimationFrame(update)
+  }, [update])
 
   useEffect(() => {
     const onScroll = () => {
-      measure()
-      setActive(true)
+      scheduleUpdate()
+      setActive(true) // no re-render while already active
       clearTimeout(idleTimer.current)
       idleTimer.current = setTimeout(() => setActive(false), IDLE_MS)
     }
-    measure()
+    update()
     window.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', measure)
+    window.addEventListener('resize', scheduleUpdate)
     // Page length changes as menus, images and dishes load.
-    const observer = new ResizeObserver(measure)
+    const observer = new ResizeObserver(scheduleUpdate)
     observer.observe(document.body)
     return () => {
       window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', measure)
+      window.removeEventListener('resize', scheduleUpdate)
       observer.disconnect()
       clearTimeout(idleTimer.current)
+      cancelAnimationFrame(frame.current)
     }
-  }, [measure])
+  }, [update, scheduleUpdate])
 
-  // The knob only exists once the page scrolls; measure again when it appears
-  // so its real size (it differs per screen size) is used.
-  useEffect(() => { if (pos.visible) measure() }, [pos.visible, measure])
+  // The knob only exists once the page can scroll; place it as soon as it
+  // appears, using its real size (it differs per screen size).
+  useEffect(() => { if (visible) update() }, [visible, update])
 
   const onPointerDown = (e) => {
     e.preventDefault()
@@ -79,20 +93,19 @@ const FloatingScrollbar = () => {
 
   const endDrag = () => { drag.current = null }
 
-  if (!pos.visible) return null
+  if (!visible) return null
 
   return (
     <div
       ref={knobRef}
       className={`floating-scrollbar${active ? ' is-active' : ''}`}
-      style={{ top: pos.top }}
       aria-hidden='true'
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
     >
-      <img src='/scroll/maki-knob.webp' alt='' draggable='false' style={{ transform: `rotate(${pos.roll}deg)` }} />
+      <img ref={rollRef} src='/scroll/maki-knob.webp' alt='' draggable='false' />
     </div>
   )
 }

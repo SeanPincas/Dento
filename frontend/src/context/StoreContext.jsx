@@ -1,8 +1,13 @@
-import { createContext, useEffect, useState } from "react";
+import { createContext, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../services/api";
 import { DELIVERY_FEE, MAX_ITEM_QUANTITY } from "../config";
 
 export const StoreContext = createContext(null);
+
+// The cart and UI actions on their own, in a value that never changes. Parts
+// that only *do* things (a dish card's quantity buttons) read this one, so
+// they don't re-render every time the cart or a pop-up changes.
+export const StoreActionsContext = createContext(null);
 
 const clampQuantity = (quantity) =>
     Math.max(0, Math.min(MAX_ITEM_QUANTITY, Math.floor(Number(quantity) || 0)));
@@ -10,6 +15,8 @@ const clampQuantity = (quantity) =>
 const StoreContextProvider = (props) => {
     const [cartItems, setCartItems] = useState({});
     const [token, setToken] = useState("");
+    // Signed in with "Continue as guest" (a throwaway account).
+    const [isGuest, setIsGuest] = useState(() => localStorage.getItem("guest") === "1");
     const [food_list, setFoodList] = useState([]);
 
     // Shared UI state, so the navbar, bottom nav and pages can open the same
@@ -21,22 +28,47 @@ const StoreContextProvider = (props) => {
     const [locateRequest, setLocateRequest] = useState(null);
     const requestLocate = (itemId) => setLocateRequest({ itemId, at: Date.now() });
 
-    const addToCart = async (itemId) => {
-        setCartItems((prev) => ({ ...prev, [itemId]: (prev[itemId] ?? 0) + 1 }));
-        if (token) await api.addToCart(token, itemId);
+    // Ordering needs an account. A signed-out visitor who adds a dish gets the
+    // sign-in pop-up (Login, Sign Up or Continue as Guest); the change they
+    // tried is kept here and made as soon as they are signed in.
+    const [pendingCartChange, setPendingCartChange] = useState(null);
+
+    // The saved sign-in, also while it is still being checked on page load.
+    const currentToken = () => token || localStorage.getItem("token") || "";
+
+    const applyCartChange = async (change, authToken) => {
+        const { type, itemId } = change;
+        if (type === "add") {
+            setCartItems((prev) => ({ ...prev, [itemId]: Math.min(MAX_ITEM_QUANTITY, (prev[itemId] ?? 0) + 1) }));
+            await api.addToCart(authToken, itemId);
+        } else if (type === "remove") {
+            setCartItems((prev) => ({ ...prev, [itemId]: Math.max(0, (prev[itemId] ?? 0) - 1) }));
+            await api.removeFromCart(authToken, itemId);
+        } else if (type === "set") {
+            const qty = clampQuantity(change.quantity);
+            setCartItems((prev) => ({ ...prev, [itemId]: qty }));
+            await api.setCartQuantity(authToken, itemId, qty);
+        }
     };
 
-    const removeFromCart = async (itemId) => {
-        setCartItems((prev) => ({ ...prev, [itemId]: Math.max(0, (prev[itemId] ?? 0) - 1) }));
-        if (token) await api.removeFromCart(token, itemId);
+    // Make a cart change, or ask the visitor to sign in first.
+    const changeCart = async (change) => {
+        const authToken = currentToken();
+        if (authToken) return applyCartChange(change, authToken);
+        if (change.type === "remove") return; // nothing on the slip yet
+        setPendingCartChange(change);
+        setShowLogin(true);
     };
 
+    const addToCart = (itemId) => changeCart({ type: "add", itemId });
+    const removeFromCart = (itemId) => changeCart({ type: "remove", itemId });
     // Set an exact quantity (typed into a dish card), 0 to MAX_ITEM_QUANTITY.
-    const setItemQuantity = async (itemId, quantity) => {
-        const qty = clampQuantity(quantity);
-        setCartItems((prev) => ({ ...prev, [itemId]: qty }));
-        if (token) await api.setCartQuantity(token, itemId, qty);
-    };
+    const setItemQuantity = (itemId, quantity) => changeCart({ type: "set", itemId, quantity });
+
+    // Closing the sign-in pop-up without signing in drops the waiting change.
+    useEffect(() => {
+        if (!showLogin && !currentToken()) setPendingCartChange(null);
+    }, [showLogin]);
 
     const getTotalCartAmount = () =>
         Object.entries(cartItems ?? {}).reduce((total, [itemId, qty]) => {
@@ -54,9 +86,31 @@ const StoreContextProvider = (props) => {
         Object.entries(cartItems ?? {}).reduce((count, [itemId, qty]) =>
             qty > 0 && food_list.some((item) => item._id === itemId) ? count + qty : count, 0);
 
+    // Save a sign-in (from Login, Sign Up or Continue as Guest), load the
+    // dishes saved on that account, then make the change that was waiting.
+    const startSession = async (newToken, guest = false) => {
+        localStorage.setItem("token", newToken);
+        if (guest) localStorage.setItem("guest", "1");
+        else localStorage.removeItem("guest");
+        setToken(newToken);
+        setIsGuest(guest);
+        try {
+            const cart = await api.getCart(newToken);
+            if (cart.success) setCartItems(cart.cartData ?? {});
+            if (pendingCartChange) await applyCartChange(pendingCartChange, newToken);
+        } catch (error) {
+            console.error("Could not load the order slip:", error);
+        } finally {
+            setPendingCartChange(null);
+        }
+    };
+
     const signOut = () => {
         localStorage.removeItem("token");
+        localStorage.removeItem("guest");
+        setIsGuest(false);
         setToken("");
+        setCartItems({}); // the slip belongs to the account that signed out
     };
 
     useEffect(() => {
@@ -71,18 +125,33 @@ const StoreContextProvider = (props) => {
                     setToken(savedToken);
                     setCartItems(cart.cartData ?? {});
                 } else {
-                    // Expired or invalid sign-in: drop it so the user can sign in again.
+                    // Expired or invalid sign-in (or a guest account that has been
+                    // cleaned up): drop it so the user can sign in again.
                     localStorage.removeItem("token");
+                    localStorage.removeItem("guest");
+                    setIsGuest(false);
                 }
             }
         }
         loadData();
     }, []);
 
+    // Stable wrappers that always call the latest version of each action.
+    const latestActions = useRef(null);
+    latestActions.current = { addToCart, removeFromCart, setItemQuantity };
+    const actions = useMemo(() => ({
+        addToCart: (itemId) => latestActions.current.addToCart(itemId),
+        removeFromCart: (itemId) => latestActions.current.removeFromCart(itemId),
+        setItemQuantity: (itemId, quantity) => latestActions.current.setItemQuantity(itemId, quantity),
+        setSlipOpen,
+        setShowLogin,
+        setShowSearch,
+        requestLocate: (itemId) => setLocateRequest({ itemId, at: Date.now() }),
+    }), []);
+
     const contextValue = {
         food_list,
         cartItems,
-        setCartItems,
         addToCart,
         removeFromCart,
         setItemQuantity,
@@ -100,14 +169,18 @@ const StoreContextProvider = (props) => {
         setLocateRequest,
         requestLocate,
         token,
-        setToken,
+        startSession,
+        isGuest,
+        signInToOrder: Boolean(pendingCartChange),
         signOut,
     };
 
     return (
-        <StoreContext.Provider value={contextValue}>
-            {props.children}
-        </StoreContext.Provider>
+        <StoreActionsContext.Provider value={actions}>
+            <StoreContext.Provider value={contextValue}>
+                {props.children}
+            </StoreContext.Provider>
+        </StoreActionsContext.Provider>
     );
 };
 

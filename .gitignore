@@ -18,3 +18,13 @@ pnpm-debug.log*
 .DS_Store
 .idea/
 .vscode/
+
+# Local scratch: screenshots, exports and other personal files
+Claude outputs/
+output/
+tmp/
+
+# Python caches and the bamboo preview SVGs (scripts/generate-bamboo.py)
+__pycache__/
+*.pyc
+frontend/scripts/bamboo-preview/

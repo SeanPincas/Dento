@@ -1,14 +1,15 @@
 import React, { useContext, useEffect, useState } from 'react'
 import './QuantityStepper.css'
-import { StoreContext } from '../../../context/StoreContext'
+import { StoreActionsContext } from '../../../context/StoreContext'
 import { MAX_ITEM_QUANTITY } from '../../../config'
 
-// − [qty] + control wired to the cart. With `editable`, the number can be
-// typed (digits only, saved on blur or Enter). Variants: 'glass' (on dark
-// glass panels) and 'light' (on white backgrounds).
-const QuantityStepper = ({ itemId, itemName, inputId, variant = 'light', editable = true }) => {
-  const { cartItems, addToCart, removeFromCart, setItemQuantity } = useContext(StoreContext)
-  const qty = cartItems?.[itemId] ?? 0
+// − [qty] + control wired to the cart. The parent passes the current `qty`;
+// the actions come from the stable actions context, so a stepper only
+// re-renders when its own dish's quantity changes. With `editable`, the
+// number can be typed (digits only, saved on blur or Enter). Variants:
+// 'glass' (on dark glass panels) and 'light' (on white backgrounds).
+const QuantityStepper = ({ itemId, itemName, qty = 0, inputId, variant = 'light', editable = true }) => {
+  const { addToCart, removeFromCart, setItemQuantity } = useContext(StoreActionsContext)
   const [draft, setDraft] = useState(String(qty))
 
   // Keep the typed box in step when the quantity changes elsewhere.

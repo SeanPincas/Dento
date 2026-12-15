@@ -51,7 +51,7 @@ const SearchPopup = ({ setShowSearch, initialQuery = '' }) => {
         ) : (
           results.map((item) => (
             <div key={item._id} className='search-popup-item'>
-              <img className='search-popup-item-img' src={imageUrl(item.image)} alt='' />
+              <img className='search-popup-item-img' src={imageUrl(item.image)} alt='' loading='lazy' decoding='async' />
               <div className='search-popup-item-info'>
                 <p className='search-popup-item-name'>{item.name}</p>
                 <p className='search-popup-item-category'>{item.category}</p>
@@ -60,7 +60,7 @@ const SearchPopup = ({ setShowSearch, initialQuery = '' }) => {
               {!cartItems?.[item._id] ? (
                 <button type='button' className='search-popup-add' aria-label={`Add ${item.name} to order`} onClick={() => addToCart(item._id)}>+</button>
               ) : (
-                <QuantityStepper itemId={item._id} itemName={item.name} variant='light' />
+                <QuantityStepper itemId={item._id} itemName={item.name} qty={cartItems[item._id] ?? 0} variant='light' />
               )}
             </div>
           ))

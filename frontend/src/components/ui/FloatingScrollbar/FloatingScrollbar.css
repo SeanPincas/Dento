@@ -5,6 +5,7 @@
 .floating-scrollbar {
     --knob: 46px;
     position: fixed;
+    top: 0; /* moved down the window with a transform (FloatingScrollbar.jsx) */
     right: 6px;
     z-index: 9; /* above the page and navbar, below pop-ups */
     width: var(--knob);
@@ -15,6 +16,7 @@
     user-select: none;
     -webkit-tap-highlight-color: transparent;
     filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.35));
+    will-change: transform;
     transition: opacity 0.3s, scale 0.25s;
 }
 
