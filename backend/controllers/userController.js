@@ -2,6 +2,12 @@ import userModel from "../models/userModel.js"
 import jwt from "jsonwebtoken"
 import bcrypt from "bcrypt"
 import validator from "validator"
+import crypto from "crypto"
+
+const GUEST_LIFETIME_MS = 3 * 24 * 60 * 60 * 1000 // same as the sign-in token
+const GUEST_LIMIT = 10                              // guest accounts per IP...
+const GUEST_WINDOW_MS = 60 * 60 * 1000              // ...per hour
+const guestRequests = new Map()                     // ip -> recent timestamps
 
 // login user
 const loginUser = async (req, res) => {
@@ -75,4 +81,45 @@ const registerUser = async (req, res) => {
     }
 }
 
-export {loginUser, registerUser}
+// True when this IP has made too many guest accounts in the last hour.
+const tooManyGuests = (ip) => {
+    const now = Date.now()
+    const recent = (guestRequests.get(ip) ?? []).filter((t) => now - t < GUEST_WINDOW_MS)
+    if (recent.length >= GUEST_LIMIT) {
+        guestRequests.set(ip, recent)
+        return true
+    }
+    recent.push(now)
+    guestRequests.set(ip, recent)
+    return false
+}
+
+// continue as guest: a throwaway account so visitors (and recruiters) can try
+// the whole order flow without signing up. It is deleted automatically after
+// 3 days.
+const guestLogin = async (req, res) => {
+    try {
+        if (tooManyGuests(req.ip)) {
+            return res.json({ success: false, message: "Too many guest sessions from this network. Please try again in an hour." })
+        }
+
+        // A random password nobody knows: guest accounts can't be signed in to again.
+        const salt = await bcrypt.genSalt(10)
+        const password = await bcrypt.hash(crypto.randomBytes(32).toString("hex"), salt)
+
+        const guest = await new userModel({
+            name: "Guest",
+            email: `guest-${crypto.randomUUID()}@guest.dento.local`,
+            password,
+            isGuest: true,
+            expiresAt: new Date(Date.now() + GUEST_LIFETIME_MS),
+        }).save()
+
+        res.json({ success: true, token: createToken(guest._id), guest: true })
+    } catch (error) {
+        console.log(error);
+        res.json({ success: false, message: "Error starting a guest session" })
+    }
+}
+
+export {loginUser, registerUser, guestLogin}

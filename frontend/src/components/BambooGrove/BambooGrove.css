@@ -1,0 +1,65 @@
+/* Layer for the two groves. It fills its positioned parent (the counter
+   section) and is not clipped, so the canopies rise above the section into
+   the hero. Everything else in the section sits on top of it. */
+.bamboo-groves {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+}
+
+/* Each grove is anchored to the bottom of the section (its stalks run down
+   behind the wooden counter) and is taller than the section, so the top
+   ~300px of leaves overlaps the bottom of the hero. */
+.bamboo-grove {
+    position: absolute;
+    bottom: 0;
+    height: 1060px;
+    /* width follows from the aspect-ratio set in BambooGrove.jsx */
+    user-select: none;
+}
+
+/* Still picture: poles, branches, back leaves and the front leaves' shadows. */
+.bamboo-grove-still {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* One swaying front leaf cluster (a piece of the leaf sheet). Its sway
+   keyframes are in BambooWind.css (generated). */
+.bamboo-leaf {
+    position: absolute;
+    background-repeat: no-repeat;
+    will-change: transform;
+}
+
+/* Off screen: hold the leaves still. */
+.bamboo-groves.is-still .bamboo-leaf {
+    animation-play-state: paused;
+}
+
+.bamboo-grove-left {
+    left: -70px;
+}
+
+.bamboo-grove-right {
+    right: -70px;
+}
+
+@media (max-width: 1050px) {
+    .bamboo-grove {
+        height: 760px;
+    }
+    .bamboo-grove-left { left: -110px; }
+    .bamboo-grove-right { right: -110px; }
+}
+
+@media (max-width: 750px) {
+    .bamboo-grove {
+        height: 560px;
+    }
+    .bamboo-grove-left { left: -150px; }
+    .bamboo-grove-right { right: -150px; }
+}

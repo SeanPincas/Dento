@@ -4,6 +4,32 @@ import { assets } from '../../assets/assets'
 import axios from "axios"
 import { toast } from 'react-toastify'
 
+// Dish photos are shown at most ~400px wide, so they are scaled down to this
+// and saved as WebP before uploading (a fraction of a PNG's size). If the
+// browser can't convert the file, the original is uploaded instead.
+const MAX_PHOTO_SIDE = 900
+const WEBP_QUALITY = 0.82
+
+const toWebp = (file) => new Promise((resolve) => {
+    const img = new Image()
+    const src = URL.createObjectURL(file)
+    img.onload = () => {
+        const scale = Math.min(1, MAX_PHOTO_SIDE / Math.max(img.width, img.height))
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(img.width * scale)
+        canvas.height = Math.round(img.height * scale)
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+        URL.revokeObjectURL(src)
+        canvas.toBlob((blob) => {
+            if (!blob || blob.type !== 'image/webp') return resolve(file)
+            const name = file.name.replace(/\.[^.]+$/, '') + '.webp'
+            resolve(new File([blob], name, { type: 'image/webp' }))
+        }, 'image/webp', WEBP_QUALITY)
+    }
+    img.onerror = () => { URL.revokeObjectURL(src); resolve(file) }
+    img.src = src
+})
+
 const Add = ({url}) => {
 
     const [image, setImage] = useState(false);
@@ -27,7 +53,7 @@ const Add = ({url}) => {
         formData.append("description", data.description)
         formData.append("price", Number(data.price))
         formData.append("category", data.category)
-        formData.append("image", image)
+        formData.append("image", await toWebp(image))
         const response = await axios.post(`${url}/api/food/add`, formData);
         if (response.data.success) {
             setData({

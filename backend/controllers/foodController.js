@@ -39,6 +39,8 @@ const removeFood = async(req,res) => {
     try {
         const food = await foodModel.findById(req.body.id) //find the foodModel using ID
         fs.unlink(`uploads/${food.image}`,() => {}) //delete image from the folder
+        // ...and its WebP copy, if it has one (see scripts/convert-uploads-webp.py)
+        fs.unlink(`uploads/${food.image.replace(/\.(png|jpe?g)$/i, ".webp")}`,() => {})
 
         await foodModel.findByIdAndDelete(req.body.id)
         res.json({success:true,message:"Food Removed"})
