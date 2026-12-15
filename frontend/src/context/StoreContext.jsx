@@ -123,7 +123,9 @@ const StoreContextProvider = (props) => {
                 const cart = await api.getCart(savedToken);
                 if (cart.success) {
                     setToken(savedToken);
-                    setCartItems(cart.cartData ?? {});
+                    // Back from Stripe, /verify decides what the slip shows
+                    // (emptied after paying, reloaded after cancelling).
+                    if (window.location.pathname !== "/verify") setCartItems(cart.cartData ?? {});
                 } else {
                     // Expired or invalid sign-in (or a guest account that has been
                     // cleaned up): drop it so the user can sign in again.
@@ -138,7 +140,15 @@ const StoreContextProvider = (props) => {
 
     // Stable wrappers that always call the latest version of each action.
     const latestActions = useRef(null);
-    latestActions.current = { addToCart, removeFromCart, setItemQuantity };
+    // Load the slip saved on the signed-in account (after a cancelled payment).
+    const reloadCart = async () => {
+        const authToken = currentToken();
+        if (!authToken) return;
+        const cart = await api.getCart(authToken);
+        if (cart.success) setCartItems(cart.cartData ?? {});
+    };
+
+    latestActions.current = { addToCart, removeFromCart, setItemQuantity, reloadCart };
     const actions = useMemo(() => ({
         addToCart: (itemId) => latestActions.current.addToCart(itemId),
         removeFromCart: (itemId) => latestActions.current.removeFromCart(itemId),
@@ -147,6 +157,9 @@ const StoreContextProvider = (props) => {
         setShowLogin,
         setShowSearch,
         requestLocate: (itemId) => setLocateRequest({ itemId, at: Date.now() }),
+        // After a paid order (the backend has emptied the saved slip too).
+        clearCart: () => setCartItems({}),
+        reloadCart: () => latestActions.current.reloadCart(),
     }), []);
 
     const contextValue = {

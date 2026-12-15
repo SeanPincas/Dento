@@ -79,8 +79,7 @@
 .navbar-right > img,
 
 .navbar-icon-btn img,
-.navbar-search-icon img,
-.navbar-profile > img{
+.navbar-search-icon img{
     filter: brightness(0) invert(1) drop-shadow(0 1px 4px rgba(0, 0, 0, 0.45));
 }
 
@@ -97,8 +96,7 @@
 .navbar-right > img,
 
 .navbar-icon-btn img,
-.navbar-search-icon img,
-.navbar-profile > img{
+.navbar-search-icon img{
     width: 22px;
     display: block;
 }
@@ -176,44 +174,6 @@
     right: -4px;
 }
 
-.navbar-profile {
-    position: relative;
-}
-
-.navbar-profile-dropdown {
-    position: absolute;
-    display: none;
-    right: 0;
-    z-index: 1;
-}
-
-.navbar-profile:hover .navbar-profile-dropdown {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    background-color: white;
-    padding: 12px 25px;
-    border: 1px solid #ad7230;
-    outline: 2px solid #033500;
-    color: tomato;
-    list-style: none;
-}
-
-.navbar-profile-dropdown li{
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    cursor: pointer;
-}
-
-.navbar-profile-dropdown img{
-    width: 20px;
-}
-
-.navbar-profile-dropdown li:hover{
-    color: #033500;
-}
-
 @media (max-width:1050px) {
     .navbar{
         --navbar-h: 62px;
@@ -230,8 +190,7 @@
     }
     .navbar-right > img,
     .navbar-icon-btn img,
-    .navbar-search-icon img,
-    .navbar-profile > img{
+    .navbar-search-icon img{
         width: 20px;
     }
     .navbar-right button{
@@ -251,8 +210,7 @@
     }
     .navbar-right > img,
     .navbar-icon-btn img,
-    .navbar-search-icon img,
-    .navbar-profile > img{
+    .navbar-search-icon img{
         width: 19px;
     }
     .navbar-right button{

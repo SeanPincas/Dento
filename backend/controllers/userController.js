@@ -122,4 +122,16 @@ const guestLogin = async (req, res) => {
     }
 }
 
-export {loginUser, registerUser, guestLogin}
+// signed-in user's name for the profile menu (email only for real accounts)
+const getProfile = async (req, res) => {
+    try {
+        const user = await userModel.findById(req.body.userId).select("name email isGuest")
+        if (!user) return res.json({ success: false, message: "User not found" })
+        res.json({ success: true, data: { name: user.name, email: user.isGuest ? "" : user.email, isGuest: user.isGuest } })
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: "Error loading profile" })
+    }
+}
+
+export {loginUser, registerUser, guestLogin, getProfile}

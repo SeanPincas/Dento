@@ -13,6 +13,7 @@ import BottomNav from './components/BottomNav/BottomNav'
 import OrderSheet from './components/OrderSheet/OrderSheet'
 import SearchPopup from './components/SearchPopup/SearchPopup'
 import { StoreContext } from './context/StoreContext'
+import ScrollToTop from './components/ScrollToTop/ScrollToTop'
 
 const App = () => {
 
@@ -23,6 +24,7 @@ const App = () => {
       {showSearch && <SearchPopup setShowSearch={setShowSearch} />}
       {/* After search, so it opens on top when adding from the search pop-up. */}
       {showLogin && <LoginPopup setShowLogin={setShowLogin} />}
+      <ScrollToTop />
       <div className='app'>
         <Navbar setShowLogin={setShowLogin} />
         <Routes>

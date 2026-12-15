@@ -23,3 +23,7 @@ services:
       # (Stripe sends customers back here after paying).
       - key: FRONTEND_URL
         sync: false
+      # This service's own URL, e.g. https://dento-backend.onrender.com
+      # (lets Stripe's checkout page show the dish photos).
+      - key: PUBLIC_API_URL
+        sync: false

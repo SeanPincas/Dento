@@ -1,10 +1,11 @@
 import React, { useContext, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import './Navbar.css'
 import { assets } from '../../assets/assets'
 import { StoreContext } from '../../context/StoreContext'
 import { useNavbarScroll } from '../../hooks/useNavbarScroll'
 import { useOpenSlip } from '../../hooks/useOpenSlip'
+import ProfileMenu from './ProfileMenu'
 
 const NAV_LINKS = [
   { id: 'home', label: 'Home', to: '/' },
@@ -16,10 +17,9 @@ const NAV_LINKS = [
 const Navbar = ({ setShowLogin }) => {
 
   const [menu, setMenu] = useState('home')
-  const { getCartCount, token, signOut, setShowSearch } = useContext(StoreContext)
+  const { getCartCount, token, setShowSearch } = useContext(StoreContext)
   const openSlip = useOpenSlip()
   const count = getCartCount()
-  const navigate = useNavigate()
   const { pathname } = useLocation()
   const navRef = useRef(null)
   const { scrolled, overHero } = useNavbarScroll(pathname, navRef)
@@ -33,10 +33,6 @@ const Navbar = ({ setShowLogin }) => {
     !overHero && scrolled && 'navbar-scrolled',
   ].filter(Boolean).join(' ')
 
-  const logout = () => {
-    signOut()
-    navigate('/')
-  }
 
   return (
     <div className={navbarClass} ref={navRef}>
@@ -60,15 +56,9 @@ const Navbar = ({ setShowLogin }) => {
           </button>
           <div className={count === 0 ? '' : 'dot'}></div>
         </div>
-        {!token ? <button onClick={() => setShowLogin(true)}>sign in</button>
-          : <div className='navbar-profile'>
-            <img src={assets.profile_icon} alt='Account' />
-            <ul className='navbar-profile-dropdown'>
-              <li onClick={() => navigate('/orders')}><img src={assets.bag_icon} alt='' />Orders</li>
-              <hr />
-              <li onClick={logout}><img src={assets.logout_icon} alt='' />Logout</li>
-            </ul>
-          </div>}
+        {!token
+          ? <button onClick={() => setShowLogin(true)}>sign in</button>
+          : <ProfileMenu />}
       </div>
     </div>
   )

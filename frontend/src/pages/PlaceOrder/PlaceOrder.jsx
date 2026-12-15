@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useState } from 'react'
 import './PlaceOrder.css'
 import { StoreContext } from '../../context/StoreContext'
 import { useNavigate } from 'react-router-dom'
+import { DEMO_ADDRESS, DEMO_MODE, STRIPE_TEST_DETAILS } from '../../config'
 import { api } from '../../services/api'
 import OrderTray from '../../components/OrderTray/OrderTray'
 
@@ -29,8 +30,11 @@ const ADDRESS_ROWS = [
 
 const PlaceOrder = () => {
 
-  const { getTotalCartAmount, getOrderTotal, token, food_list, cartItems, setShowLogin } = useContext(StoreContext)
-  const [data, setData] = useState(EMPTY_ADDRESS)
+  const { getTotalCartAmount, getOrderTotal, token, isGuest, food_list, cartItems, setShowLogin } = useContext(StoreContext)
+  // Guests on the demo get a sample address, so they can go straight to Stripe.
+  const [data, setData] = useState(DEMO_MODE && isGuest ? DEMO_ADDRESS : EMPTY_ADDRESS)
+  const [paying, setPaying] = useState(false)
+  const [copied, setCopied] = useState(null) // label of the value just copied
   const navigate = useNavigate()
 
   const onChangeHandler = (event) => {
@@ -40,6 +44,8 @@ const PlaceOrder = () => {
 
   const placeOrder = async (event) => {
     event.preventDefault()
+    if (paying) return
+    setPaying(true)
 
     const items = food_list
       .filter((item) => cartItems[item._id] > 0)
@@ -49,12 +55,23 @@ const PlaceOrder = () => {
       const response = await api.placeOrder(token, { address: data, items, amount: getOrderTotal() })
       if (response.success) {
         window.location.href = response.session_url // Stripe Checkout
-      } else {
-        alert('Error placing order. Please try again.')
+        return
       }
+      alert('Error placing order. Please try again.')
     } catch (error) {
       console.error('Order placement error:', error)
       alert('Error placing order. Please try again.')
+    }
+    setPaying(false)
+  }
+
+  const copyValue = async (label, value) => {
+    try {
+      await navigator.clipboard.writeText(value)
+      setCopied(label)
+      setTimeout(() => setCopied((current) => (current === label ? null : current)), 1800)
+    } catch {
+      // Clipboard blocked: the value is on screen to type.
     }
   }
 
@@ -76,7 +93,28 @@ const PlaceOrder = () => {
   return (
     <form onSubmit={placeOrder} className='place-order'>
       <div className='place-order-left'>
+        {DEMO_MODE && (
+          <div className='demo-banner' role='note'>
+            <p className='demo-banner-title'>Demo checkout: no real payments</p>
+            <p>Payments run in Stripe <b>test mode</b>, so no money moves. On Stripe's page, type these:</p>
+            <dl className='demo-banner-details'>
+              {STRIPE_TEST_DETAILS.map(([label, shown, value]) => (
+                <div key={label} className='demo-banner-row'>
+                  <dt>{label}</dt>
+                  <dd>
+                    <code>{shown}</code>
+                    <button type='button' onClick={() => copyValue(label, value)} aria-label={`Copy ${label}`}>
+                      {copied === label ? 'Copied' : 'Copy'}
+                    </button>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className='demo-banner-small'>Any future date and any 3-digit CVC also work. Leave the country as it is.</p>
+          </div>
+        )}
         <p className='title'>Delivery Information</p>
+        {DEMO_MODE && isGuest && <p className='demo-prefilled'>We filled in a sample address for you. Change anything you like.</p>}
         {ADDRESS_ROWS.map((row) =>
           row.length > 1
             ? <div key={row[0][0]} className='multi-fields'>{row.map(field)}</div>
@@ -87,7 +125,9 @@ const PlaceOrder = () => {
       <div className='place-order-right'>
         {/* The stamped slip, read-only: what is being paid for. */}
         <OrderTray readOnly />
-        <button type='submit' className='place-order-pay'>Proceed to payment</button>
+        <button type='submit' className='place-order-pay' disabled={paying}>
+          {paying ? 'Opening Stripe…' : 'Proceed to payment'}
+        </button>
       </div>
     </form>
   )
