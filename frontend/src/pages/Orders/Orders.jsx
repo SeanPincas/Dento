@@ -23,6 +23,8 @@ const TABS = [
 
 // Order status text (set by the kitchen/admin) → step 0, 1 or 2.
 // New orders are "Food Processing"; "Out for delivery" and "Delivered" follow.
+// "Cancelled" (set by the admin) is not a step; see isCancelled.
+const isCancelled = (status = '') => status.toLowerCase().startsWith('cancel')
 const stepOf = (status = '') => {
   const s = status.toLowerCase()
   if (s.includes('out for') || s.includes('on the way')) return 1
@@ -88,12 +90,15 @@ const Orders = () => {
   const counts = useMemo(() => {
     const list = orders ?? []
     const done = list.filter((o) => stepOf(o.status) === 2).length
-    return { all: list.length, active: list.length - done, done }
+    const cancelled = list.filter((o) => isCancelled(o.status)).length
+    return { all: list.length, active: list.length - done - cancelled, done }
   }, [orders])
 
   const shown = (orders ?? []).filter((o) => {
     const step = stepOf(o.status)
-    return tab === 'all' || (tab === 'done' ? step === 2 : step < 2)
+    if (tab === 'all') return true
+    if (isCancelled(o.status)) return false
+    return tab === 'done' ? step === 2 : step < 2
   })
 
   const paidOrder = paidOrderId && orders?.find((o) => o._id === paidOrderId)
@@ -183,6 +188,7 @@ const Orders = () => {
         <div className='orders-list'>
           {shown.map((order) => {
             const step = stepOf(order.status)
+            const cancelled = isCancelled(order.status)
             const dishes = order.items.reduce((n, item) => n + item.quantity, 0)
             return (
               <article
@@ -199,13 +205,15 @@ const Orders = () => {
                 <div className='order-main'>
                   <p className='order-meta'>Order {orderNumber(order._id)} · {formatDate(order.date)}</p>
                   <h3 className='order-dishes'>{order.items.map((item) => `${item.name} ×${item.quantity}`).join(', ')}</h3>
-                  <Tracker step={step} />
+                  {cancelled
+                    ? <p className='order-cancelled' role='status'>Cancelled by the restaurant. Sorry about that!</p>
+                    : <Tracker step={step} />}
                 </div>
 
                 <div className='order-side'>
                   <p className='order-meta'>{dishes} {dishes === 1 ? 'dish' : 'dishes'} · {order.payment ? 'paid' : 'unpaid'}</p>
                   <b className='order-total'>{formatPrice(order.amount)}</b>
-                  {step < 2 ? (
+                  {step < 2 && !cancelled ? (
                     <button type='button' className='orders-btn is-brown' onClick={loadOrders}>Refresh status</button>
                   ) : (
                     <button type='button' className='orders-btn is-ghost' onClick={() => orderAgain(order)}>Order again</button>

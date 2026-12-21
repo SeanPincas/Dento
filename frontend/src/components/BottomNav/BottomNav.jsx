@@ -4,7 +4,7 @@ import './BottomNav.css'
 import { StoreContext } from '../../context/StoreContext'
 import { scrollToSection, scrollToTop } from '../../utils/scrollTo'
 import Sheet from '../ui/Sheet/Sheet'
-import { BowlIcon, HomeIcon, LogoutIcon, MailIcon, PhoneIcon, SearchIcon, SlipIcon, UserIcon } from '../ui/Icons/Icons'
+import { House, LogOut, Mail, ReceiptText, Search, Smartphone, Soup, User } from 'lucide-react'
 
 // Which part of the home page is on screen: the hero ("home") or the menu.
 function useHomeSection(pathname) {
@@ -86,8 +86,8 @@ const BottomNav = () => {
   return (
     <>
       <nav className='bottom-nav' aria-label='Main'>
-        {tab('home', 'Home', HomeIcon, () => goTo(null))}
-        {tab('menu', 'Menu', BowlIcon, () => goTo('explore-menu'))}
+        {tab('home', 'Home', House, () => goTo(null))}
+        {tab('menu', 'Menu', Soup, () => goTo('explore-menu'))}
 
         <button
           type='button'
@@ -97,14 +97,14 @@ const BottomNav = () => {
           aria-label={`Order slip, ${count} ${count === 1 ? 'item' : 'items'}`}
         >
           <span className='bottom-nav-order-btn'>
-            <SlipIcon size={26} color='#fff' />
+            <ReceiptText size={26} color='#fff' />
             {count > 0 && <span className='bottom-nav-badge' aria-hidden='true'>{count > 99 ? '99+' : count}</span>}
           </span>
           <span className='bottom-nav-order-label'>Order</span>
         </button>
 
-        {tab('search', 'Search', SearchIcon, openSearch, 'Search dishes')}
-        {tab('account', token ? 'Account' : 'Sign in', UserIcon, toggleAccount)}
+        {tab('search', 'Search', Search, openSearch, 'Search dishes')}
+        {tab('account', token ? 'Account' : 'Sign in', User, toggleAccount)}
       </nav>
 
       {accountOpen && (
@@ -117,10 +117,10 @@ const BottomNav = () => {
             </span>
           </div>
           <ul className='account-sheet-list'>
-            <li><button type='button' onClick={() => { closeAll(); navigate('/orders') }}><SlipIcon size={20} /><span>My orders</span><i aria-hidden='true'>›</i></button></li>
-            <li><button type='button' onClick={() => goTo('app-download')}><PhoneIcon size={20} /><span>Mobile app</span><i aria-hidden='true'>›</i></button></li>
-            <li><button type='button' onClick={() => { closeAll(); scrollToSection('footer') }}><MailIcon size={20} /><span>Contact us</span><i aria-hidden='true'>›</i></button></li>
-            <li><button type='button' onClick={() => { closeAll(); signOut(); navigate('/') }}><LogoutIcon size={20} /><span>Log out</span></button></li>
+            <li><button type='button' onClick={() => { closeAll(); navigate('/orders') }}><ReceiptText size={20} /><span>My orders</span><i aria-hidden='true'>›</i></button></li>
+            <li><button type='button' onClick={() => goTo('app-download')}><Smartphone size={20} /><span>Mobile app</span><i aria-hidden='true'>›</i></button></li>
+            <li><button type='button' onClick={() => { closeAll(); scrollToSection('footer') }}><Mail size={20} /><span>Contact us</span><i aria-hidden='true'>›</i></button></li>
+            <li><button type='button' onClick={() => { closeAll(); signOut(); navigate('/') }}><LogOut size={20} /><span>Log out</span></button></li>
           </ul>
         </Sheet>
       )}

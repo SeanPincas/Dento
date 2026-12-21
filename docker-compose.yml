@@ -22,15 +22,5 @@ services:
     ports:
       - "5173:80"
 
-  admin:
-    build:
-      context: ./admin/dento
-      args:
-        VITE_API_URL: ""
-    depends_on:
-      - backend
-    ports:
-      - "5174:80"
-
 volumes:
   backend_uploads:

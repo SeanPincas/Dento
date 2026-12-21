@@ -113,6 +113,12 @@ const StoreContextProvider = (props) => {
         setCartItems({}); // the slip belongs to the account that signed out
     };
 
+    // Fetch the menu again (after the admin adds or removes a dish).
+    const reloadMenu = async () => {
+        const menu = await api.listFood();
+        setFoodList(menu.data ?? []);
+    };
+
     useEffect(() => {
         async function loadData() {
             const menu = await api.listFood();
@@ -164,6 +170,7 @@ const StoreContextProvider = (props) => {
 
     const contextValue = {
         food_list,
+        reloadMenu,
         cartItems,
         addToCart,
         removeFromCart,

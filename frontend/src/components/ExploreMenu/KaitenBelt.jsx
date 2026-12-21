@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react'
 import { CATEGORY_JP as JAPANESE_NAMES } from '../../utils/dishSearch'
 import CeramicPlate from '../ui/CeramicPlate/CeramicPlate'
-import { ChevronIcon } from '../ui/Icons/Icons'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { prefersReducedMotion } from '../../utils/motion'
 
 export const SPEED = 58          // px per second while the belt runs on its own
@@ -152,10 +152,10 @@ export const KaitenDish = ({ item, active, hidden, onPick, style, dishRef }) => 
 export const KaitenArrows = ({ onSlide }) => (
   <>
     <button type='button' className='kaiten-arrow kaiten-arrow-left' aria-label='Previous categories' onClick={() => onSlide(-1)}>
-      <ChevronIcon direction='left' size={22} />
+      <ChevronLeft size={22} />
     </button>
     <button type='button' className='kaiten-arrow kaiten-arrow-right' aria-label='Next categories' onClick={() => onSlide(1)}>
-      <ChevronIcon direction='right' size={22} />
+      <ChevronRight size={22} />
     </button>
   </>
 )

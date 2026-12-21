@@ -107,7 +107,38 @@ const userOrders = async (req,res) => {
     }
 }
 
-export { placeOrder, verifyOrder, userOrders }
+// The order statuses, in delivery order (the customer's tracker follows them).
+// "Cancelled" is set by the admin (demo: no Stripe refund is made).
+const ORDER_STATUSES = ["Food Processing", "Out for delivery", "Delivered", "Cancelled"]
+
+// admin: every order, newest first
+const listOrders = async (req, res) => {
+    try {
+        const orders = await orderModel.find({}).sort({ date: -1, _id: -1 })
+        res.json({ success: true, data: orders, statuses: ORDER_STATUSES })
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: "Error loading orders" })
+    }
+}
+
+// admin: move an order to another status
+const updateStatus = async (req, res) => {
+    const { orderId, status } = req.body
+    if (!ORDER_STATUSES.includes(status)) {
+        return res.json({ success: false, message: "Unknown status" })
+    }
+    try {
+        const order = await orderModel.findByIdAndUpdate(orderId, { status }, { new: true })
+        if (!order) return res.json({ success: false, message: "Order not found" })
+        res.json({ success: true, message: `Order marked "${status}"`, data: order })
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: "Error updating status" })
+    }
+}
+
+export { placeOrder, verifyOrder, userOrders, listOrders, updateStatus }
 
 
 

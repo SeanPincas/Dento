@@ -10,9 +10,85 @@ users, Stripe Checkout in Philippine pesos (PHP, "₱").
 
 ---
 
+## 0a. What this assistant is (decided 2026-12-21, by the owner)
+
+A **customer-facing assistant: the cashier or waiter of the shop.** Not an admin tool, not a
+developer helper. Guests and signed-in customers both use it. In the owner's words it should
+behave like an employee who takes orders and can talk about the food properly:
+
+1. **Takes orders.** Finds dishes, suggests them, and builds the order slip — always as a
+   proposal the customer confirms (section 3). It never pays, never changes an address and
+   never places the order itself.
+2. **Answers questions about the site.** Delivery area, hours, fees, payment, guest accounts,
+   where My Orders is, how the tracker works. Only from `get_app_help`, never invented.
+3. **Talks about the dishes in depth.** What is in a dish, how it is made, how it tastes, what
+   goes with it, portion size, whether it is spicy, raw, fried, vegetarian.
+4. **Nutrition and wellbeing.** What nutrients a dish gives, roughly how heavy it is, and
+   which dishes suit a customer who says they are anaemic, diabetic, pregnant, avoiding salt,
+   and so on.
+
+Point 4 is the valuable part **and the dangerous one.** It only works with real data and firm
+limits — see 0b and 0c. Without them Haiku will cheerfully invent iron content and tell a
+diabetic what to eat, which is both wrong and a liability.
+
+## 0b. Data the dishes need first (blocker for points 3 and 4)
+
+Today a dish is only `name, description, price, category, image, rating`. There is nothing to
+answer "what is in this?" from, so the model would guess. **Build this before the assistant.**
+
+Add to `foodModel` and to the admin dish slip:
+
+| Field | Type | Why |
+| --- | --- | --- |
+| `ingredients` | `[String]` | the real answer to "what's in it"; also drives allergen and diet logic |
+| `allergens` | `[String]` | fixed list: fish, shellfish, egg, soy, wheat/gluten, sesame, peanut, tree nut, dairy |
+| `diet` | `[String]` | vegetarian, vegan, pescatarian, halal-friendly, contains pork, contains alcohol |
+| `heat` | `0–3` | not spicy → very spicy |
+| `servingNote` | `String` | "1 roll, 8 pieces", "bowl, about 350 g" |
+| `nutrition` | `{ kcal, protein, carbs, sugar, fat, sodium, fibre, iron }` | per serving, optional; leave blank rather than guess |
+| `preparation` | `String` | raw / grilled / deep-fried / steamed — it matters to several conditions |
+
+Rules: every value is typed by the admin or left empty. The assistant may only state a figure
+that exists; for an empty field it says the kitchen hasn't listed it and offers to check. A
+`nutritionSource` note ("estimated by the kitchen") is worth storing so the UI can show it.
+
+Bulk-filling 82 dishes is the real work. Sensible path: add the fields, let the admin edit one
+dish at a time on the slip, and ship the assistant's nutrition answers only for dishes that
+have the data.
+
+## 0c. Health answers: the hard rules
+
+The assistant talks about **food**, never about the person's treatment.
+
+- **Information, not advice.** "Kaiso Salad has about 2 mg of iron per serving" is fine.
+  "You should eat this for your anaemia" is not. Frame it as what the dish contains and let
+  the customer choose.
+- **No diagnosis, no treatment, no medication.** It never guesses what someone has, never
+  comments on medicines, insulin, dosages or blood sugar readings, and never tells anyone to
+  change a treatment. For anything in that territory: say it can only talk about the food and
+  suggest a doctor or dietitian.
+- **One short caution line, not a wall.** When a customer names a condition, the reply ends
+  with a single sentence such as "I can only tell you what's in the dishes — check with your
+  doctor or dietitian for what suits you."
+- **Every figure comes from a tool.** No computed totals, no remembered nutrition tables, no
+  "roughly". If `nutrition` is empty, say so.
+- **Allergies stay strict** (this was already the rule): answer from `allergens` only, add
+  "check with the restaurant if you have a severe allergy", never reason from the photo or
+  the description.
+- **Eating-disorder care.** If someone asks for the lowest-calorie dishes to lose weight fast,
+  asks the assistant to help them not eat, or talks about purging, it does not rank dishes by
+  calories or help with that. It answers warmly, says it isn't the right help for this, and
+  points to a professional. Keep this in `<rules>` with its reason.
+- **Pregnancy and raw fish** is the one place to be forward: if a customer says they are
+  pregnant, raw dishes are flagged plainly from the `preparation` field.
+- Children, "is this safe for my baby", alcohol in a dish: state the fact from the data and
+  stop there.
+- Write these rules into `<rules>` in the system prompt **and** enforce the easy ones in code
+  (a refusal list the backend checks before calling Claude costs nothing).
+
 ## 0. Decide these BEFORE coding (they caused the most rework in ToDoHi)
 
-1. **What the assistant may do.** Write the list down and stop there. Suggested for DENTO:
+1. **What the assistant may do.** Settled in 0a above; the original suggestion was:
    - Read: search the menu, explain a dish, filter (spicy, no pork, vegetarian, under ₱300),
      show the cart, show order status and history, answer FAQs (delivery area, hours, payment).
    - Write: **add to cart / remove from cart only**, always through a confirm card.
@@ -88,7 +164,8 @@ frontend receipt ──POST /api/assistant/undo──>  backend reverses it
 ## 4. Tool design tips
 
 - Few tools, clear names: `search_menu`, `get_food`, `get_cart`, `add_to_cart` (proposal),
-  `remove_from_cart` (proposal), `get_orders`, `get_order_status`, `get_app_help`.
+  `remove_from_cart` (proposal), `get_orders`, `get_order_status`, `get_app_help`, `get_nutrition` (ingredients, allergens,
+  diet flags, preparation, nutrition per serving — empty fields come back as null, never 0).
 - Return small, display-ready data: title, price label, category, short description, flags
   (spicy, vegetarian, contains pork/shellfish…). Cap list sizes (8–10).
 - Return results **in the order the UI shows them**, and tell the model not to re-sort. (ToDoHi
@@ -152,14 +229,16 @@ frontend receipt ──POST /api/assistant/undo──>  backend reverses it
 ## 9. Suggested phases
 
 1. **Scope + budget doc** (section 0) in `context/ai-assistant-plan.md`.
-2. **Backend skeleton:** route, limits, status endpoint, `ASSISTANT_ENABLED`, Haiku-only client.
-3. **Free rules:** cart, order status, hours, exact menu lookups.
-4. **Claude read tools:** search_menu, get_food, recommendations.
-5. **Write proposals:** add/remove cart with confirm card, `/confirm`, Undo.
-6. **Widget polish:** cards, mini form, usage card, cancel replies, a11y.
-7. **Privacy/Terms:** add an AI section (messages go to Anthropic to answer; only counts
+2. **Dish data (0b):** add the fields, put them on the admin dish slip, fill the menu.
+   Nothing in points 3 and 4 of the scope works before this.
+3. **Backend skeleton:** route, limits, status endpoint, `ASSISTANT_ENABLED`, Haiku-only client.
+4. **Free rules:** cart, order status, hours, exact menu lookups.
+5. **Claude read tools:** search_menu, get_food, get_nutrition, recommendations.
+6. **Write proposals:** add/remove cart with confirm card, `/confirm`, Undo.
+7. **Widget polish:** cards, mini form, usage card, cancel replies, a11y.
+8. **Privacy/Terms:** add an AI section (messages go to Anthropic to answer; only counts
    stored; don't type passwords or card details) and teach `get_app_help` about it.
-8. **Go live:** Render env (below), free status check, a short real test, watch logs for
+9. **Go live:** Render env (below), free status check, a short real test, watch logs for
    `claude error`.
 
 ## 10. Render env checklist

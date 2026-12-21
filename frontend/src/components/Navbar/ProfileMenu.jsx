@@ -3,10 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import './ProfileMenu.css'
 import { StoreContext } from '../../context/StoreContext'
 import { api } from '../../services/api'
-import { LogoutIcon, SlipIcon } from '../ui/Icons/Icons'
+import { LogOut, ReceiptText } from 'lucide-react'
 
 // Order statuses that still count as "in progress" (see pages/Orders).
-const isInProgress = (status = '') => !/deliver/i.test(status) || /out for/i.test(status)
+const isInProgress = (status = '') => !/cancel/i.test(status) && (!/deliver/i.test(status) || /out for/i.test(status))
 
 // Profile menu in the navbar (design 4, green glass): a gold avatar that
 // opens on click or tap (not only hover, so it works on touch screens),
@@ -85,12 +85,12 @@ const ProfileMenu = () => {
             </span>
           </div>
           <button type='button' role='menuitem' className='profile-menu-item' onClick={() => go('/orders')}>
-            <SlipIcon size={19} />
+            <ReceiptText size={19} />
             <span>My orders</span>
             {inProgress > 0 && <span className='profile-menu-count' aria-label={`${inProgress} in progress`}>{inProgress}</span>}
           </button>
           <button type='button' role='menuitem' className='profile-menu-item is-out' onClick={logout}>
-            <LogoutIcon size={19} />
+            <LogOut size={19} />
             <span>{guest ? 'End guest session' : 'Log out'}</span>
           </button>
         </div>

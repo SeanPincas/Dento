@@ -1,0 +1,267 @@
+/* The kitchen helper: a chochin lantern bottom-left with the chat panel
+   stacked above it, so the lantern stays visible and keeps working as the
+   close button while the panel is open. */
+.asst {
+    position: fixed;
+    left: 22px;
+    bottom: calc(22px + var(--bottom-nav-h, 0px));
+    z-index: 10; /* above the navbar and bottom nav, below pop-ups */
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    pointer-events: none;
+}
+
+.asst > * { pointer-events: auto; }
+
+/* ---- Lantern ---- */
+.asst-lantern {
+    position: relative;
+    width: 60px;
+    height: 60px;
+    flex: none;
+    border: none;
+    border-radius: 50%;
+    background: repeating-linear-gradient(#d7452f 0 8px, #c43d29 8px 9px);
+    color: #fffdf9;
+    font: 700 24px 'Noto Serif JP', serif;
+    cursor: pointer;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.3), 0 0 26px rgba(240, 196, 138, 0.35);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.asst-lantern::before,
+.asst-lantern::after {
+    content: '';
+    position: absolute;
+    left: 13px;
+    right: 13px;
+    height: 7px;
+    border-radius: 3px;
+    background: #2a2a26;
+}
+
+.asst-lantern::before { top: -3px; }
+.asst-lantern::after { bottom: -3px; }
+.asst-lantern .asst-cord { position: absolute; left: 50%; bottom: 100%; width: 2px; height: 18px; margin-bottom: 3px; background: #6b4517; transform: translateX(-50%); }
+.asst-lantern span { position: relative; z-index: 1; }
+.asst-lantern:hover { transform: translateY(-2px); box-shadow: 0 16px 30px rgba(0, 0, 0, 0.34), 0 0 34px rgba(240, 196, 138, 0.5); }
+.asst.is-open .asst-lantern { transform: scale(0.92); }
+
+/* ---- Tip bubble ---- */
+.asst-tip {
+    position: relative;
+    max-width: 230px;
+    margin: 0 0 0 4px;
+    padding: 11px 32px 11px 14px;
+    border-radius: 16px 16px 16px 3px;
+    background: #fffdf9;
+    color: #1f3a1c;
+    font-size: 13px;
+    line-height: 1.45;
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.18);
+    animation: asstIn 0.3s ease-out;
+}
+
+.asst-tip b { display: block; font-size: 12px; color: #ad7230; }
+.asst-tip button { position: absolute; right: 8px; top: 8px; display: inline-flex; padding: 3px; border: none; border-radius: 50%; background: #f2ebe0; color: #6b4517; cursor: pointer; }
+.asst-tip button:hover { background: #033500; color: #f0c48a; }
+
+/* ---- Panel ---- */
+.asst-panel {
+    display: flex;
+    flex-direction: column;
+    width: 390px;
+    height: min(720px, calc(100dvh - var(--bottom-nav-h, 0px) - 140px));
+    border-radius: 22px;
+    overflow: hidden;
+    background: #fffdf9;
+    box-shadow: 0 26px 60px rgba(0, 0, 0, 0.32);
+    animation: asstIn 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes asstIn {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+}
+
+.asst-head {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 15px 16px 26px;
+    background: #033500;
+    color: #fffdf9;
+}
+
+.asst-head b { display: block; font-size: 15.5px; font-weight: 600; }
+.asst-head small { font-size: 11.5px; color: #9fb29a; }
+
+.asst-av {
+    width: 34px;
+    height: 34px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    background: #f0c48a;
+    color: #033500;
+    font: 700 16px 'Noto Serif JP', serif;
+}
+
+.asst-av.is-small { width: 26px; height: 26px; border-radius: 50%; font-size: 12px; align-self: flex-end; }
+
+.asst-x {
+    margin-left: auto;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 253, 249, 0.14);
+    color: #f0c48a;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.asst-x:hover { background: rgba(255, 253, 249, 0.26); }
+
+/* The noren fringe under the header. */
+.asst-noren {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 20px;
+    background: #b8452a;
+    -webkit-mask: radial-gradient(circle 10px at 10px 100%, transparent 98%, #000) bottom left / 20px 20px repeat-x;
+    mask: radial-gradient(circle 10px at 10px 100%, transparent 98%, #000) bottom left / 20px 20px repeat-x;
+}
+
+.asst-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #d9c7ad transparent;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.asst-body::-webkit-scrollbar { width: 5px; }
+.asst-body::-webkit-scrollbar-thumb { border-radius: 3px; background: #d9c7ad; }
+
+.asst-row { display: flex; gap: 8px; align-items: flex-end; }
+.asst-row.is-me { justify-content: flex-end; }
+
+.asst-bubble {
+    max-width: 255px;
+    margin: 0;
+    padding: 10px 13px;
+    border-radius: 16px 16px 16px 4px;
+    background: #efe5d4;
+    color: #1f3a1c;
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+.asst-row.is-me .asst-bubble { border-radius: 16px 16px 4px 16px; background: #033500; color: #fffdf9; }
+
+.asst-note { margin: 0 0 0 34px; font-size: 12px; color: #2e6b24; }
+
+/* Tappable choices: free answers, no AI call. */
+.asst-options { display: flex; flex-wrap: wrap; gap: 7px; margin-left: 34px; }
+
+.asst-options button {
+    border: 1.5px solid #c9b48f;
+    border-radius: 50px;
+    background: #fffdf9;
+    color: #4d3112;
+    font: 600 12.5px inherit;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.asst-options button:hover { background: #033500; border-color: #033500; color: #fffdf9; }
+
+/* A dish the helper suggests: never added without this button. */
+.asst-dish {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: 34px;
+    padding: 10px;
+    border: 1.5px dashed #c9b48f;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.asst-dish img { width: 44px; height: 44px; flex: none; border-radius: 10px; object-fit: cover; background: #e9dfcf; }
+.asst-dish span { flex: 1; min-width: 0; }
+.asst-dish b { display: block; font-size: 13.5px; color: #033500; }
+.asst-dish small { font-size: 11.5px; color: #6b4517; }
+
+.asst-dish button {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 13px;
+    border: none;
+    border-radius: 50px;
+    background: #ad7230;
+    color: #fff;
+    font: 600 12.5px inherit;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.asst-dish button:hover { background: #8f5c24; }
+
+.asst-foot { flex: none; padding: 11px 14px 14px; border-top: 1px solid #f0e6d8; }
+.asst-ask { display: flex; align-items: center; gap: 9px; padding: 7px 7px 7px 16px; border-radius: 50px; background: #f2ebe0; }
+.asst-ask input { flex: 1; min-width: 0; border: none; background: none; font: inherit; font-size: 13.5px; color: #033500; outline: none; }
+.asst-ask input::placeholder { color: #9d8a70; }
+
+.asst-ask button {
+    width: 38px;
+    height: 38px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: #033500;
+    color: #f0c48a;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.asst-ask button:hover { background: #0a5204; }
+.asst-use { margin: 8px 0 0; font-size: 11px; color: #6b4517; text-align: center; }
+
+/* Tablets and phones: the panel spans the screen and still sits above the
+   lantern, which stays reachable over the bottom nav. */
+@media (max-width: 750px) {
+    .asst { left: 14px; right: 14px; bottom: calc(14px + var(--bottom-nav-h, 0px)); }
+    .asst-panel { width: 100%; height: min(640px, calc(100dvh - var(--bottom-nav-h, 0px) - 120px)); }
+    .asst-bubble { max-width: 78%; }
+    .asst-tip { max-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .asst-panel, .asst-tip { animation: none; }
+    .asst-lantern:hover { transform: none; }
+}

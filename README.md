@@ -1,6 +1,6 @@
 # Dento
 
-Dento is a full-stack Japanese food delivery web application. Customers can browse Japanese-inspired food items, create an account, manage a cart, place delivery orders, and pay through Stripe Checkout. An accompanying admin application lets staff add and remove food items and provides the starting point for order administration.
+Dento is a full-stack Japanese food delivery web application. Customers can browse Japanese-inspired food items, create an account, manage a cart, place delivery orders, and pay through Stripe Checkout. A password-protected admin at `/admin` on the same site lets staff manage dishes and move orders through Preparing, On the way and Delivered.
 
 ## Project capabilities
 
@@ -25,19 +25,18 @@ Dento is a full-stack Japanese food delivery web application. Customers can brow
 - Stripe Checkout session creation.
 - Uploaded food-image serving from `/images`.
 
-### Admin application
+### Admin (`/admin` on the site)
 
-- React/Vite admin interface on port `5174`.
-- Add food items with image upload, description, price, and category.
-- View the food list and remove food items.
-- Includes an Orders page placeholder for future admin order-management work.
+- Part of the customer app, loaded only when `/admin` is opened.
+- Sign-in with the server's `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12-hour session); dish and order admin routes on the API require it.
+- Orders: every order with customer, address and payment, and a status picker that moves the customer's delivery tracker.
+- Dishes: search and remove; Add dish with photo (converted to WebP in the browser), description, price and category.
 
 ## Technology stack
 
 | Area | Technology |
 | --- | --- |
 | Customer UI | React 18, React Router 6, Axios, Vite 5 |
-| Admin UI | React 19, React Router 7, Axios, React Toastify, Vite 6 |
 | API | Node.js, Express 5, CORS, Body Parser |
 | Database | MongoDB Atlas, Mongoose 8 |
 | Authentication | bcrypt, JSON Web Tokens |
@@ -52,7 +51,6 @@ Dento is a full-stack Japanese food delivery web application. Customers can brow
 Dento/
 ├── backend/       Express API, models, routes, controllers, uploads
 ├── frontend/      Customer React application
-├── admin/dento/   Admin React application
 ├── context/       Project and AI handoff documentation
 ├── docker-compose.yml           Production-style stack (Nginx builds)
 ├── docker-compose.override.yml  Live-reload dev setup, loaded automatically
@@ -65,8 +63,8 @@ Dento/
 ## Application flow
 
 1. The customer frontend is served by Nginx on `http://localhost:5173`.
-2. The admin frontend is served by Nginx on `http://localhost:5174`.
-3. Both Nginx containers proxy `/api/*` and `/images/*` requests to the backend service over the Docker network.
+2. The admin is part of the same app, at `http://localhost:5173/admin`.
+3. Nginx proxies `/api/*` and `/images/*` requests to the backend service over the Docker network.
 4. The backend loads environment variables from `backend/.env`, starts on port `4000`, and connects to MongoDB Atlas.
 5. Customer registration/login returns a JWT used by authenticated cart and order requests.
 6. Placing an order saves an order record, clears the user's cart, creates a Stripe Checkout session, and redirects the customer to Stripe.
@@ -86,7 +84,7 @@ From the project root, run:
 docker compose up --build
 ```
 
-This loads `docker-compose.override.yml` automatically, so the customer and admin apps run with live reload: saved changes in `frontend/` or `admin/dento/` appear in the browser without a rebuild. `.\start-dento-dev.ps1` does the same in the background and prints the URLs.
+This loads `docker-compose.override.yml` automatically, so the site runs with live reload: saved changes in `frontend/` appear in the browser without a rebuild. `.\start-dento-dev.ps1` does the same in the background and prints the URLs.
 
 To test the production-style Nginx build instead (no live reload):
 
@@ -99,7 +97,7 @@ or `.\start-dento.ps1`.
 Local addresses:
 
 - Customer app: `http://localhost:5173`
-- Admin dashboard: `http://localhost:5174`
+- Admin: `http://localhost:5173/admin` (sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `backend/.env`)
 - Backend health response: `http://localhost:4000`
 
 Stop the running stack with `Ctrl+C` when using the attached command, or run:
@@ -122,8 +120,7 @@ The `backend_uploads` named volume preserves uploaded food images across contain
 ## Current limitations and next development work
 
 - Payment confirmation is redirect-based and should be replaced or supplemented with a verified Stripe webhook before production use.
-- The admin Orders page is currently a placeholder; backend admin order-list and status-update endpoints still need to be implemented.
-- Admin food endpoints currently do not have a separate admin authorization layer.
+- Admin sign-in is a single shared email and password (`ADMIN_EMAIL` / `ADMIN_PASSWORD`); there are no per-staff admin accounts.
 - Docker Compose uses local development ports and a local `FRONTEND_URL`; production deployment needs hosted URLs, HTTPS, restricted network access, and managed secrets.
 - Automated tests and CI/CD have not yet been added.
 
