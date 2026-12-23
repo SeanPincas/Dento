@@ -16,7 +16,7 @@ const DishList = ({ dishes, picks, onPick, disabled }) => {
               <img src={imageUrl(dish.image)} alt='' loading='lazy' />
               <span>
                 <b>{dish.name}</b>
-                <small>{formatPrice(dish.price)}</small>
+                <small>{formatPrice(dish.price)}{dish.note && ` · ${dish.note}`}</small>
               </span>
               {qty ? (
                 <span className='asst-step'>

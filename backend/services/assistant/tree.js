@@ -84,6 +84,8 @@ const findDish = (dishes, q) => {
     return dishes.find((d) => lower(d.name).split(' ').some((w) => w.length > 3 && !shared.has(w) && q.includes(w)))
 }
 
+const LIST_LIMIT = 8 // dishes in a ranked list
+
 const inCategory = (dishes, category) => (category ? dishes.filter((d) => lower(d.category) === lower(category)) : dishes)
 
 const byRating = (list) => [...list].sort((a, b) => ratingOf(b) - ratingOf(a))
@@ -175,7 +177,7 @@ const afterDish = (dish, { skip = '', extra = [] } = {}) => {
 
 // counts: a Map of dish name -> times ordered. Missing means the caller
 // cannot see orders (the browser fallback), which is said rather than faked.
-const topByCount = (dishes, counts, howMany = 3) => {
+const topByCount = (dishes, counts, howMany = LIST_LIMIT) => {
     if (!counts || !counts.size) return []
     return [...dishes]
         .map((d) => ({ dish: d, n: counts.get(d.name) ?? 0 }))
@@ -184,15 +186,16 @@ const topByCount = (dishes, counts, howMany = 3) => {
         .slice(0, howMany)
 }
 
-const countedAnswer = (rows, { lead, money, empty }) => {
+// A ranked list, each dish with its own Add button. `note` says why it is there.
+const listAnswer = (lead, rows, options) => ({
+    text: `${lead}. Tap Add on anything you like.`,
+    dishes: rows.map(({ dish, note }) => ({ ...card(dish), note })),
+    options,
+})
+
+const countedAnswer = (rows, { lead, empty }) => {
     if (!rows.length) return { text: empty, options: ['Best rated', BROWSE, CHOOSE] }
-    const [first, ...rest] = rows
-    const tail = rest.length ? `\n${bullets('Next in line are', dishLines(rest.map((r) => r.dish), money))}` : ''
-    return {
-        text: `${lead} ${first.dish.name}, ordered ${first.n} ${first.n === 1 ? 'time' : 'times'} at ${money(first.dish.price)}.${tail}`,
-        dish: card(first.dish),
-        options: afterDish(first.dish, { extra: ['Best rated'] }),
-    }
+    return listAnswer(lead, rows.map(({ dish, n }) => ({ dish, note: `ordered ${n} ${n === 1 ? 'time' : 'times'}` })), ['Best rated', BROWSE, CHOOSE])
 }
 
 // ---- ordering -----------------------------------------------------------
@@ -490,23 +493,20 @@ export const treeAnswer = (question, data = {}) => {
     }
 
     if (/best rated|highest rated|top rated|best rating|famous|signature/.test(q)) {
-        const [best, ...rest] = byRating(scope)
-        if (!best) return { text: `Nothing is listed${here} yet.`, options: [BROWSE, CHOOSE] }
-        const runners = rest.filter((d) => ratingOf(d) >= ratingOf(best) - 0.5).slice(0, 2)
-        const tail = runners.length ? `\n${bullets('Right behind it', dishLines(runners, money))}` : ''
-        return {
-            text: `${best.name} is our best rated${here} at ${ratingOf(best)} out of 5, ${money(best.price)}.${tail}`,
-            dish: card(best),
-            options: afterDish(best, { extra: counts ? ['Most ordered'] : [] }),
-        }
+        const top = byRating(scope).slice(0, LIST_LIMIT)
+        if (!top.length) return { text: `Nothing is listed${here} yet.`, options: [BROWSE, CHOOSE] }
+        return listAnswer(
+            `Our best rated${here}`,
+            top.map((d) => ({ dish: d, note: `★ ${ratingOf(d)}/5` })),
+            [...(counts ? ['Most ordered'] : []), BROWSE, CHOOSE],
+        )
     }
 
     if (/trending|this week|right now|tonight.*popular|hot/.test(q) && /trend|week|now|hot/.test(q)) {
         const rows = topByCount(scope, trending)
         if (rows.length) {
             return countedAnswer(rows, {
-                lead: `Moving fastest this week${here}:`,
-                money,
+                lead: `Moving fastest this week${here}`,
                 empty: '',
             })
         }
@@ -520,8 +520,7 @@ export const treeAnswer = (question, data = {}) => {
         const allRows = topByCount(scope, counts)
         if (allRows.length) {
             return countedAnswer(allRows, {
-                lead: `Nothing has moved this week yet${here}, so going by all time:`,
-                money,
+                lead: `Nothing has moved this week yet${here}, so here are the all-time favourites`,
                 empty: '',
             })
         }
@@ -536,8 +535,7 @@ export const treeAnswer = (question, data = {}) => {
             }
         }
         return countedAnswer(topByCount(scope, counts), {
-            lead: `Our best seller${here} is`,
-            money,
+            lead: `Our best sellers${here}`,
             empty: 'No orders have gone through yet, so there is no best seller to name.',
         })
     }
