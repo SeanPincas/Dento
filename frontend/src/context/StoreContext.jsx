@@ -18,6 +18,9 @@ const StoreContextProvider = (props) => {
     // Signed in with "Continue as guest" (a throwaway account).
     const [isGuest, setIsGuest] = useState(() => localStorage.getItem("guest") === "1");
     const [food_list, setFoodList] = useState([]);
+    // 'loading' until the first menu request answers, then 'ready' or 'error',
+    // so an empty list is never mistaken for an empty menu.
+    const [menuStatus, setMenuStatus] = useState("loading");
 
     // Shared UI state, so the navbar, bottom nav and pages can open the same
     // order slip, sign-in pop-up and search pop-up.
@@ -117,12 +120,26 @@ const StoreContextProvider = (props) => {
     const reloadMenu = async () => {
         const menu = await api.listFood();
         setFoodList(menu.data ?? []);
+        setMenuStatus("ready");
+    };
+
+    // The first load, and "Try again" when it failed.
+    const loadMenu = async () => {
+        setMenuStatus("loading");
+        try {
+            const menu = await api.listFood();
+            if (!menu.success) throw new Error(menu.message || "The menu request failed");
+            setFoodList(menu.data ?? []);
+            setMenuStatus("ready");
+        } catch (error) {
+            console.error("Could not load the menu:", error);
+            setMenuStatus("error");
+        }
     };
 
     useEffect(() => {
         async function loadData() {
-            const menu = await api.listFood();
-            setFoodList(menu.data ?? []);
+            await loadMenu();
 
             const savedToken = localStorage.getItem("token");
             if (savedToken) {
@@ -170,6 +187,8 @@ const StoreContextProvider = (props) => {
 
     const contextValue = {
         food_list,
+        menuStatus,
+        loadMenu,
         reloadMenu,
         cartItems,
         addToCart,

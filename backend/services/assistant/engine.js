@@ -31,7 +31,32 @@ const textOf = (response) => (response?.content ?? [])
 
 const toolUses = (response) => (response?.content ?? []).filter((block) => block.type === "tool_use")
 
-// Returns { text, dish?, tokens } — or { error } when Claude could not be
+// Menu dishes named in a reply, in the order they appear. Longer names are
+// taken first, so "Salmon Onigiri" does not also count as "Onigiri".
+export const namedDishes = (text, dishes = []) => {
+    let rest = String(text).toLowerCase()
+    const found = []
+    for (const dish of [...dishes].sort((a, b) => b.name.length - a.name.length)) {
+        const name = dish.name.toLowerCase()
+        const match = new RegExp(`(?<![a-z])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z])`).exec(rest)
+        if (!match) continue
+        found.push({ dish, at: match.index })
+        rest = rest.slice(0, match.index) + " ".repeat(name.length) + rest.slice(match.index + name.length)
+    }
+    return found.sort((a, b) => a.at - b.at).map((row) => row.dish)
+}
+
+// One dish gets a single card; two or more get a list, each with its rating
+// and Add button. The reply text is left as it is.
+const cardsFor = (text, menu, lastDish) => {
+    const named = namedDishes(text, menu.dishes)
+    if (named.length > 1) return { dishes: named.slice(0, 12).map(card) }
+    // Only show the card when the answer is actually about that dish.
+    const about = lastDish && text.toLowerCase().includes(String(lastDish.name).toLowerCase())
+    return { dish: about ? card(lastDish) : undefined }
+}
+
+// Returns { text, dish?, dishes?, tokens } — or { error } when Claude could not be
 // reached, so the caller can answer for free instead of charging the user's
 // allowance for a failure.
 export const claudeAnswer = async (question, menu = {}) => {
@@ -53,9 +78,7 @@ export const claudeAnswer = async (question, menu = {}) => {
         if (!uses.length || response.stop_reason !== "tool_use") {
             const text = textOf(response)
             if (!text) return { error: "empty", tokens }
-            // Only show the card when the answer is actually about that dish.
-            const dish = lastDish && text.toLowerCase().includes(String(lastDish.name).toLowerCase()) ? card(lastDish) : undefined
-            return { text, dish, proposal, tokens }
+            return { text, ...cardsFor(text, menu, lastDish), proposal, tokens }
         }
 
         messages.push({ role: "assistant", content: response.content })
@@ -77,6 +100,5 @@ export const claudeAnswer = async (question, menu = {}) => {
     tokens += last.tokens ?? 0
     const text = textOf(last.response)
     if (!text) return { error: "empty", tokens }
-    const dish = lastDish && text.toLowerCase().includes(String(lastDish.name).toLowerCase()) ? card(lastDish) : undefined
-    return { text, dish, proposal, tokens }
+    return { text, ...cardsFor(text, menu, lastDish), proposal, tokens }
 }

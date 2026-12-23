@@ -126,7 +126,7 @@ const assistantAsk = async (req, res) => {
             await recordAnswer(who, { usedAi: true, tokens: ai.tokens })
             // A confirm card takes the place of the next-step choices.
             const options = ai.proposal ? undefined : followUps(ai.dish)
-            return res.json({ success: true, text: ai.text, dish: ai.proposal ? undefined : ai.dish, proposal: ai.proposal, options, source: "claude", usage })
+            return res.json({ success: true, text: ai.text, dish: ai.proposal ? undefined : ai.dish, dishes: ai.proposal ? undefined : ai.dishes, proposal: ai.proposal, options, source: "claude", usage })
         }
 
         // Claude could not be reached or had nothing: answer for free rather

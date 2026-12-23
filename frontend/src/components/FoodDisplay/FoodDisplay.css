@@ -460,3 +460,57 @@
 .food-display-more{
     height: 1px;
 }
+
+/* While the menu is on its way: a rolling maki and empty plates of card size. */
+.menu-loading-note{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 0 18px;
+    color: #033500;
+    text-align: center;
+}
+
+.menu-loading-note img{
+    width: 52px;
+    height: 52px;
+    animation: menu-roll 1.4s linear infinite;
+}
+
+.menu-loading-note p{
+    margin: 0;
+    font-weight: 600;
+}
+
+/* Only shows if the wait is long (the free server sleeps when unused). */
+.menu-loading-note small{
+    opacity: 0;
+    animation: menu-slow .4s ease 4s forwards;
+}
+
+.menu-loading-card{
+    height: 350px;
+    border-radius: 22px;
+    background: linear-gradient(100deg, #e9dfcf 40%, #f6efe6 50%, #e9dfcf 60%);
+    background-size: 250% 100%;
+    animation: menu-shimmer 1.5s linear infinite;
+}
+
+@media (max-width: 575px){
+    .menu-loading-card{
+        height: 250px;
+        border-radius: 18px;
+    }
+}
+
+@keyframes menu-roll{ to{ rotate: 360deg; } }
+@keyframes menu-slow{ to{ opacity: .75; } }
+@keyframes menu-shimmer{ from{ background-position: 100% 0; } to{ background-position: -50% 0; } }
+
+@media (prefers-reduced-motion: reduce){
+    .menu-loading-note img,
+    .menu-loading-card{
+        animation: none;
+    }
+}

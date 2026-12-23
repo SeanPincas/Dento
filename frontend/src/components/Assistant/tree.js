@@ -56,6 +56,7 @@ export const card = (dish) => dish && ({
     price: dish.price,
     category: dish.category,
     image: dish.image,
+    rating: dish.rating,
 })
 
 // ---- menu lookups -------------------------------------------------------

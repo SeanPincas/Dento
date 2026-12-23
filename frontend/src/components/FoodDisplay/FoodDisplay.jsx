@@ -4,6 +4,7 @@ import "./FoodDisplay.css"
 import { StoreContext } from '../../context/StoreContext'
 import { menu_list } from '../../assets/assets'
 import FoodItem from '../FoodItem/FoodItem'
+import MenuLoading from './MenuLoading'
 import OrderTray from '../OrderTray/OrderTray'
 import { CATEGORY_JP } from '../../utils/dishSearch'
 import { prefersReducedMotion } from '../../utils/motion'
@@ -23,7 +24,7 @@ const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2
 
 const FoodDisplay = ({ category, setCategory, grab }) => {
 
-  const { food_list, cartItems, locateRequest, setLocateRequest } = useContext(StoreContext)
+  const { food_list, menuStatus, loadMenu, cartItems, locateRequest, setLocateRequest } = useContext(StoreContext)
   const [locatedId, setLocatedId] = useState(null)
   const locateTimer = useRef(null)
   const [inFlight, setInFlight] = useState(false)
@@ -176,7 +177,7 @@ const FoodDisplay = ({ category, setCategory, grab }) => {
           <div className='food-dock-ribbon' aria-live='polite'>
             <span className='food-dock-ribbon-jp'>{CATEGORY_JP[category] ?? ''}</span>
             <span className='food-dock-ribbon-name'>{isAll ? 'All dishes' : category}</span>
-            <span className='food-dock-ribbon-count'>{dishes.length} {dishes.length === 1 ? 'dish' : 'dishes'}</span>
+            <span className='food-dock-ribbon-count'>{menuStatus === 'loading' ? 'Loading…' : `${dishes.length} ${dishes.length === 1 ? 'dish' : 'dishes'}`}</span>
             {!isAll && (
               <button type='button' className='food-dock-clear' aria-label={`Clear ${category} filter`} onClick={() => setCategory?.('All')}>×</button>
             )}
@@ -191,7 +192,14 @@ const FoodDisplay = ({ category, setCategory, grab }) => {
       </div>
 
       <div className='food-display-main'>
-      {dishes.length > 0 ? (
+      {menuStatus === 'loading' ? (
+        <MenuLoading />
+      ) : menuStatus === 'error' ? (
+        <div className='food-display-empty' role='alert'>
+          <p>We couldn't load the menu. Please check your connection and try again.</p>
+          <button type='button' onClick={loadMenu}>Try again</button>
+        </div>
+      ) : dishes.length > 0 ? (
         <>
         <div className="food-display-list">
           {shownDishes.map((item) => (
