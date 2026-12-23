@@ -6,6 +6,7 @@ services:
     name: dento-backend
     runtime: node
     plan: free
+    region: singapore
     rootDir: backend
     buildCommand: npm ci
     startCommand: npm start
