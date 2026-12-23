@@ -397,7 +397,8 @@ const orderAnswer = (message, { dishes, money }) => {
     const answer = proposalFor(removing ? 'remove' : 'add', [...found].map(([dish, qty]) => ({ dish, qty })), money)
     if (removing) {
         const whole = WHOLE.test(text)
-        const dishOf = new Map([...found.keys()].map((dish) => [dish._id, dish]))
+        // Menu ids from the database are objects; card() sends them as text.
+        const dishOf = new Map([...found.keys()].map((dish) => [String(dish._id), dish]))
         answer.proposal.items = answer.proposal.items.map((item) => {
             if (target !== undefined) return { ...item, to: target }
             return whole && !counted.has(dishOf.get(item._id)) ? { ...item, whole: true } : item
