@@ -418,7 +418,7 @@ const Assistant = () => {
               <button type='submit' aria-label='Send'><Send size={17} aria-hidden='true' /></button>
             </div>
             <p className='asst-use'>
-              <span>Answers come from what the kitchen has listed</span>
+              <span>Don't type card or password details · <a href='/privacy' target='_blank' rel='noreferrer'>Privacy</a></span>
               <UsageRing usage={usage} />
             </p>
           </form>

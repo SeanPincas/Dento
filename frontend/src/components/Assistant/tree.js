@@ -424,6 +424,13 @@ export const treeAnswer = (question, data = {}) => {
     if (order === HAND_OVER) return null
     if (order) return order
 
+    if (/\bprivacy\b|\bterms\b|\bmy (data|information|info)\b|\b(store|save|collect|keep)\b.*\b(data|information|chats?|messages?)\b|\b(data|information)\b.*\b(store|save|collect|keep)\b/.test(q)) {
+        return {
+            text: `${bullets('In short', ['I do not save your chat messages', 'Some questions are sent to Anthropic, which runs the AI that writes my reply', 'Payment happens at checkout, so never type card details here'])}\nThe full Privacy Policy and Terms of Use are linked at the bottom of the site.`,
+            options: [BROWSE, CHOOSE],
+        }
+    }
+
     const category = findCategory(dishes, q)
     // "what goes with the ramen" names a dish but asks for advice, so the
     // dish branches below must not swallow it. Claude takes these.

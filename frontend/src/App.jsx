@@ -5,6 +5,8 @@ import Home from './pages/Home/Home'
 import Cart from './pages/Cart/Cart'
 import PlaceOrder from './pages/PlaceOrder/PlaceOrder'
 import Footer from './components/Footer/Footer'
+import LegalPage from './pages/Legal/LegalPage'
+import { PRIVACY, TERMS } from './pages/Legal/legalContent'
 import LoginPopup from './components/LoginPopup/LoginPopup'
 import Verify from './pages/Verify/Verify'
 import Orders from './pages/Orders/Orders'
@@ -53,6 +55,8 @@ const App = () => {
           < Route path='/order' element={<PlaceOrder />} />
           < Route path='/verify' element={<Verify />} />
           < Route path='/orders' element={<Orders />} />
+          < Route path='/privacy' element={<LegalPage page={PRIVACY} />} />
+          < Route path='/terms' element={<LegalPage page={TERMS} />} />
         </Routes>
       </div>
       <Footer />
