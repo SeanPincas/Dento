@@ -73,7 +73,7 @@ const LoginPopup = ({ setShowLogin }) => {
                 <button type='submit'>{mode === SIGN_UP ? 'Create account' : 'Login'}</button>
                 <label className='login-popup-condition'>
                     <input type='checkbox' required />
-                    <p>By continuing, I agree to the terms of use & privacy policy.</p>
+                    <p>By continuing, I agree to the <a href='/terms' target='_blank' rel='noreferrer'>terms of use</a> & <a href='/privacy' target='_blank' rel='noreferrer'>privacy policy</a>.</p>
                 </label>
                 <div className='login-popup-guest'>
                     <span className='login-popup-or'>or</span>

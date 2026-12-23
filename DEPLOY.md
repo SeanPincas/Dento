@@ -32,6 +32,11 @@ Deploy in this order, because each step needs the URL from the one before.
    - Optional `DEMO_MODE=false`: hides the test-card hint on Stripe's page (the
      customer site has its own `VITE_DEMO_MODE=false`). Leave both unset for the
      portfolio demo.
+   - `ANTHROPIC_API_KEY`: for the chat assistant. Create it in the Anthropic
+     Console and type it only into Render. Use prepaid credits, keep auto-reload
+     off and set a low spend limit.
+   - The other `ASSISTANT_*` settings are filled in by `render.yaml`. Never add
+     `ASSISTANT_NO_LIMITS` or the `ASSISTANT_GUEST_*` test limits on Render.
 3. Wait for the deploy, then open `https://<your-service>.onrender.com/` and check
    it says **API Working**. Note this URL.
 
@@ -66,6 +71,12 @@ database user's password strong, and narrow this rule if you move to a host with
 a static IP.
 
 ## Checks after deploying
+
+- `https://<your-service>.onrender.com/api/assistant/status` shows
+  `"enabled": true`, `"limits": "on"` and `"claude": "ready"`. This costs nothing.
+- Ask the chat one open question (for example "what goes well with ramen"), then
+  look for `assistant: claude ok` or `claude error` in the Render logs.
+- `/privacy` and `/terms` open, also after a refresh.
 
 - Customer site loads, the belt shows plates, dish photos appear (served by the API).
 - Sign up, add dishes, Checkout on the slip > delivery page > Stripe test card

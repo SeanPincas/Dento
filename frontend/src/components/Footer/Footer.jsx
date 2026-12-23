@@ -1,4 +1,5 @@
 import React from 'react'
+import { Link } from 'react-router-dom'
 import './Footer.css'
 import { assets } from '../../assets/assets'
 
@@ -28,7 +29,8 @@ const Footer = () => {
                         <li>Home</li>
                         <li>About Us</li>
                         <li>Delivery</li>
-                        <li>Privacy Policy</li>
+                        <li><Link to='/privacy'>Privacy Policy</Link></li>
+                        <li><Link to='/terms'>Terms of Use</Link></li>
                     </ul>
                 </div>
                 <div className="footer-content-right">

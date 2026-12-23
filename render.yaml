@@ -6,6 +6,7 @@ services:
     name: dento-backend
     runtime: node
     plan: free
+    region: singapore
     rootDir: backend
     buildCommand: npm ci
     startCommand: npm start
@@ -32,3 +33,18 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      # The chat assistant. Without these it runs on browser rules only.
+      - key: ASSISTANT_ENABLED
+        value: "true"
+      - key: ASSISTANT_ENGINE
+        value: hybrid
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # Spending ceilings across all visitors.
+      - key: ASSISTANT_GLOBAL_DAILY_LIMIT
+        value: "100"
+      - key: ASSISTANT_MONTHLY_TOKEN_CAP
+        value: "300000"
+      # Scrambles visitors' network addresses in the usage counts.
+      - key: ASSISTANT_IP_SALT
+        generateValue: true
