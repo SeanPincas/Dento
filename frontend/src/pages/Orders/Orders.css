@@ -335,3 +335,14 @@
 @media (prefers-reduced-motion: reduce) {
     .orders-paid, .orders-paid-seal, .order-card.is-highlight, .order-track-step.is-current .order-track-icon { animation: none; }
 }
+
+/* Cancelled by the admin: shown instead of the tracker. */
+.order-cancelled {
+    margin: 12px 0 0;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: #fdecea;
+    color: #b8452a;
+    font-size: 14px;
+    font-weight: 600;
+}

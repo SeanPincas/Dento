@@ -4,7 +4,7 @@ import { CATEGORY_JP } from '../../utils/dishSearch'
 import { imageUrl } from '../../services/api'
 import { formatPrice } from '../../utils/format'
 import QuantityStepper from '../ui/QuantityStepper/QuantityStepper'
-import { StarIcon } from '../ui/Icons/Icons'
+import { Star } from 'lucide-react'
 
 // Full-image dish card (design 5b): Japanese name top-left, price top-right,
 // and a frosted glass panel that expands to show the description and a
@@ -38,7 +38,7 @@ const FoodItem = memo(({ id, name, price, description, image, category, rating =
             <h3>{name}</h3>
           </div>
           <span className='food-item-rating' aria-label={`Rated ${ratingLabel}`}>
-            <StarIcon size={13} />
+            <Star size={13} color='#f0c48a' fill='#f0c48a' aria-hidden='true' />
             {ratingLabel}
           </span>
           {/* Order count, shown once the dish is ordered. Tapping it opens the

@@ -8,7 +8,7 @@ import OrderTray from '../OrderTray/OrderTray'
 import { CATEGORY_JP } from '../../utils/dishSearch'
 import { prefersReducedMotion } from '../../utils/motion'
 import CeramicPlate from '../ui/CeramicPlate/CeramicPlate'
-import { ChopsticksIcon } from '../ui/Icons/Icons'
+import { Utensils } from 'lucide-react'
 
 // Cards are rendered in batches as you scroll (82 photos at once made the
 // page slow to open): this many first, then this many more each time the end
@@ -166,7 +166,7 @@ const FoodDisplay = ({ category, setCategory, grab }) => {
             <CeramicPlate key={landKey} src={categoryImage} size={60} className='food-dock-plate' />
           ) : (
             <span className='food-dock-mat-empty' aria-hidden='true'>
-              <ChopsticksIcon size={22} />
+              <Utensils size={22} strokeWidth={1.8} />
             </span>
           )}
         </div>

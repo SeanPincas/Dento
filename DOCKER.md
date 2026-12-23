@@ -1,10 +1,9 @@
 # Docker
 
-This project has three Docker services:
+This project has two Docker services:
 
 - `backend` - Express API on port `4000`
-- `frontend` - customer app on port `5173`
-- `admin` - admin app on port `5174`
+- `frontend` - the site on port `5173` (customer pages, and the admin at `/admin`)
 
 ## Environment
 
@@ -21,7 +20,7 @@ The Compose file automatically loads the local backend environment file.
 ## Development mode (live reload) - the default
 
 `docker-compose.override.yml` is loaded automatically, so the everyday command
-runs the customer and admin apps with the Vite dev server against your source
+runs the site with the Vite dev server against your source
 folders. Saving a file updates the browser right away:
 
 ```bash
@@ -48,10 +47,10 @@ or `.\start-dento.ps1`. Stop either mode with `docker compose down`.
 After startup:
 
 - Customer app: http://localhost:5173
-- Admin app: http://localhost:5174
+- Admin: http://localhost:5173/admin
 - Backend API: http://localhost:4000
 
-The frontend and admin containers proxy `/api/*` and `/images/*` to the backend container.
+The frontend container proxies `/api/*` and `/images/*` to the backend container.
 
 ## Notes
 

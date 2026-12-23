@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import './Header.css'
 import SearchPopup from '../SearchPopup/SearchPopup'
-import { SearchIcon } from '../ui/Icons/Icons'
+import { Search } from 'lucide-react'
 
 const HERO_CATEGORIES = ['Sushi', 'Rolls', 'Noodles', 'Onigiri', 'Desserts']
 
@@ -39,7 +39,7 @@ const Header = ({ setCategory }) => {
         <p>Find a dish from our menu and we will bring it to your door, fresh from the kitchen.</p>
 
         <form className='header-search' onSubmit={openSearch} role='search'>
-          <SearchIcon size={22} color='#ad7230' />
+          <Search size={22} color='#ad7230' aria-hidden='true' />
           <label htmlFor='header-search-input' className='visually-hidden'>Search dishes</label>
           <input
             id='header-search-input'

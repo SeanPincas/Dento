@@ -1,14 +1,13 @@
 # Deploying Dento
 
-Customer site and admin on **Vercel**, API on **Render**, database on
+Site (customer pages and `/admin`) on **Vercel**, API on **Render**, database on
 **MongoDB Atlas**, payments on **Stripe**. Nothing secret lives in the repo:
 every key below is typed into the host's dashboard.
 
 | Part | Folder | Host | Config in repo |
 | --- | --- | --- | --- |
 | API (Express) | `backend/` | Render web service | `render.yaml` |
-| Customer site (Vite + React) | `frontend/` | Vercel project | `frontend/vercel.json` |
-| Admin (Vite + React) | `admin/dento/` | Vercel project | `admin/dento/vercel.json` |
+| Site, incl. admin at `/admin` (Vite + React) | `frontend/` | Vercel project | `frontend/vercel.json` |
 
 Deploy in this order, because each step needs the URL from the one before.
 
@@ -26,6 +25,10 @@ Deploy in this order, because each step needs the URL from the one before.
    - `PUBLIC_API_URL`: this service's own `https://….onrender.com` address (add it
      once you know it, then redeploy). Stripe's checkout page then shows each
      dish's photo.
+   - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: the sign-in for the admin at
+     `https://<your-site>/admin`. Pick a long password; without both, admin
+     sign-in stays switched off. (Share them with recruiters if you want them
+     to try moving orders along.)
    - Optional `DEMO_MODE=false`: hides the test-card hint on Stripe's page (the
      customer site has its own `VITE_DEMO_MODE=false`). Leave both unset for the
      portfolio demo.
@@ -49,10 +52,11 @@ like Cloudinary.
 5. Back in Render, set `FRONTEND_URL` to this URL and redeploy the API, so Stripe
    returns customers to the right site after paying.
 
-## 3. Admin on Vercel
+## 3. Admin
 
-Same as step 2, as a second Vercel project: **Root Directory** `admin/dento`,
-`VITE_API_URL` = the Render URL.
+There is nothing extra to deploy: the admin is part of the site, at
+`https://<your-site>/admin`, and signs in with `ADMIN_EMAIL` and `ADMIN_PASSWORD`
+from step 1.
 
 ## 4. MongoDB Atlas network access
 
@@ -66,7 +70,8 @@ a static IP.
 - Customer site loads, the belt shows plates, dish photos appear (served by the API).
 - Sign up, add dishes, Checkout on the slip > delivery page > Stripe test card
   `4242 4242 4242 4242` > back on **My orders**.
-- Admin: add and list dishes (remember the upload note above).
+- `/admin`: sign in, move an order to "On the way" and see the customer's tracker
+  follow; add and remove a dish (remember the upload note above).
 - Refreshing a deep link such as `/orders` works (that is what `vercel.json` does).
 
 ## Before taking real payments

@@ -27,3 +27,8 @@ services:
       # (lets Stripe's checkout page show the dish photos).
       - key: PUBLIC_API_URL
         sync: false
+      # Sign-in for the admin at /admin on the site.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

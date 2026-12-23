@@ -4,6 +4,7 @@ import './Orders.css'
 import { StoreActionsContext, StoreContext } from '../../context/StoreContext'
 import { api, imageUrl } from '../../services/api'
 import { formatPrice } from '../../utils/format'
+import { formatOrderDate, isCancelled, orderNumber, stepOf } from '../../utils/orders'
 import { prefersReducedMotion } from '../../utils/motion'
 import { scrollToSection } from '../../utils/scrollTo'
 import { useOpenSlip } from '../../hooks/useOpenSlip'
@@ -20,27 +21,6 @@ const TABS = [
   ['active', 'In progress'],
   ['done', 'Delivered'],
 ]
-
-// Order status text (set by the kitchen/admin) → step 0, 1 or 2.
-// New orders are "Food Processing"; "Out for delivery" and "Delivered" follow.
-const stepOf = (status = '') => {
-  const s = status.toLowerCase()
-  if (s.includes('out for') || s.includes('on the way')) return 1
-  if (s.includes('deliver')) return 2
-  return 0
-}
-
-// A short, readable order number from the database id.
-const orderNumber = (id) => `D-${String(id).slice(-6).toUpperCase()}`
-
-const formatDate = (value) => {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
-  const today = new Date()
-  if (date.toDateString() === today.toDateString()) return `Today, ${time}`
-  return `${date.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${time}`
-}
 
 // Kitchen → rider → home, with the current step glowing.
 const Tracker = ({ step }) => (
@@ -88,12 +68,15 @@ const Orders = () => {
   const counts = useMemo(() => {
     const list = orders ?? []
     const done = list.filter((o) => stepOf(o.status) === 2).length
-    return { all: list.length, active: list.length - done, done }
+    const cancelled = list.filter((o) => isCancelled(o.status)).length
+    return { all: list.length, active: list.length - done - cancelled, done }
   }, [orders])
 
   const shown = (orders ?? []).filter((o) => {
     const step = stepOf(o.status)
-    return tab === 'all' || (tab === 'done' ? step === 2 : step < 2)
+    if (tab === 'all') return true
+    if (isCancelled(o.status)) return false
+    return tab === 'done' ? step === 2 : step < 2
   })
 
   const paidOrder = paidOrderId && orders?.find((o) => o._id === paidOrderId)
@@ -183,6 +166,7 @@ const Orders = () => {
         <div className='orders-list'>
           {shown.map((order) => {
             const step = stepOf(order.status)
+            const cancelled = isCancelled(order.status)
             const dishes = order.items.reduce((n, item) => n + item.quantity, 0)
             return (
               <article
@@ -197,15 +181,17 @@ const Orders = () => {
                 </div>
 
                 <div className='order-main'>
-                  <p className='order-meta'>Order {orderNumber(order._id)} · {formatDate(order.date)}</p>
+                  <p className='order-meta'>Order {orderNumber(order._id)} · {formatOrderDate(order.date)}</p>
                   <h3 className='order-dishes'>{order.items.map((item) => `${item.name} ×${item.quantity}`).join(', ')}</h3>
-                  <Tracker step={step} />
+                  {cancelled
+                    ? <p className='order-cancelled' role='status'>Cancelled by the restaurant. Sorry about that!</p>
+                    : <Tracker step={step} />}
                 </div>
 
                 <div className='order-side'>
                   <p className='order-meta'>{dishes} {dishes === 1 ? 'dish' : 'dishes'} · {order.payment ? 'paid' : 'unpaid'}</p>
                   <b className='order-total'>{formatPrice(order.amount)}</b>
-                  {step < 2 ? (
+                  {step < 2 && !cancelled ? (
                     <button type='button' className='orders-btn is-brown' onClick={loadOrders}>Refresh status</button>
                   ) : (
                     <button type='button' className='orders-btn is-ghost' onClick={() => orderAgain(order)}>Order again</button>
