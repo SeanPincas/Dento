@@ -124,6 +124,12 @@ const sugarAnswer = (dishes, category, q) => {
     }
 }
 
+// No allergen came up. That only means something when every ingredient is
+// listed and known to the ingredient table.
+const noAllergenText = (dish) => (dish.ingredients?.length && dish.unknownIngredients?.length === 0
+    ? `I find no common allergens in ${dish.name}. It is listed with ${dish.ingredients.join(', ')}. If you react to any of these, please skip it.`
+    : `The kitchen has not listed any allergens for ${dish.name}. That means none were entered, not that there are none.`)
+
 // ---- wording ------------------------------------------------------------
 
 const withCare = (text, q) => (HEALTH.test(q) ? `${text}${text.includes('\n') ? '\n' : ' '}${CARE_LINE}` : text)
@@ -586,7 +592,7 @@ export const treeAnswer = (question, data = {}) => {
     if (dish && /allergen|allergic|contain|gluten|dairy|nuts|shellfish/.test(q)) {
         const text = dish.allergens?.length
             ? dish.allergens.length > 2 ? bullets(`The allergens found in ${dish.name} are`, dish.allergens) : `${dish.name} contains ${dish.allergens.join(' and ')}.`
-            : `The kitchen has not listed any allergens for ${dish.name}. That means none were entered, not that there are none.`
+            : noAllergenText(dish)
         return { text: withCare(text, q), dish: card(dish), options: afterDish(dish, { skip: 'allergens' }) }
     }
 

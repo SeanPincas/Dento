@@ -60,6 +60,7 @@ export const withFacts = (dish) => {
         watch: facts.watch,
         diet: facts.diet.length ? facts.diet : plain.diet ?? [],
         nutrientSources: facts.sources,
+        unknownIngredients: facts.unknownIngredients,
     }
 }
 
