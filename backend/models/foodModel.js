@@ -19,6 +19,11 @@ const foodSchema = new mongoose.Schema({
     preparation: {type: String, default: ""},
     servingNote: {type: String, default: ""},
     nutrition: {type: Object, default: {}},      // per serving; only the numbers filled in
+    // Derived facts (allergens, nutrients, watch flags, diet) are computed
+    // from ingredients at read time, never stored. These two are the escape
+    // hatch for the odd dish where the rule is wrong.
+    extraNutrients: { type: [String], default: [] },
+    extraWatch: { type: [String], default: [] },
     nutritionSource: {type: String, default: ""} // e.g. "estimated by the kitchen"
 })
 

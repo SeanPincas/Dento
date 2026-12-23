@@ -1,6 +1,6 @@
 import crypto from "crypto"
 import assistantUsageModel from "../../models/assistantUsageModel.js"
-import { IP_SALT, LIMITS, dayKey, monthKey } from "../../config/assistant.js"
+import { IP_SALT, LIMITS, NO_LIMITS, dayKey, monthKey } from "../../config/assistant.js"
 
 // Guests are counted per network, hashed with a salt: the raw IP is never
 // stored or logged.
@@ -43,6 +43,9 @@ export const budgetFor = async (who) => {
     const row = await todayRow(who)
     const [tokens, globalAi] = await Promise.all([monthTokens(), globalAiToday()])
     return {
+        used: (row.free ?? 0) + (row.ai ?? 0),
+        cap: LIMITS.freePerUserPerDay + LIMITS.aiPerUserPerDay,
+        unlimited: NO_LIMITS,
         free: Math.max(0, LIMITS.freePerUserPerDay - row.free),
         ai: Math.max(0, LIMITS.aiPerUserPerDay - row.ai),
         globalAi: Math.max(0, LIMITS.aiGlobalPerDay - globalAi),
@@ -61,6 +64,10 @@ export const checkAllowance = async (who, text) => {
 
     const budget = await budgetFor(who)
     const row = budget.row
+
+    // Development: every message goes through, and the AI is never withheld.
+    if (NO_LIMITS) return { ok: true, text: trimmed, canUseAi: true, budget }
+
     const minute = new Date().toISOString().slice(0, 16)
     const count = row.minute === minute ? row.minuteCount : 0
     if (count >= LIMITS.messagesPerMinute) {

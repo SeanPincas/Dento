@@ -227,6 +227,8 @@ status).
 
 ## Still open
 
+- **ASSISTANT_NO_LIMITS=true is in backend/.env for development — take it out before this goes public.** With it set, the per-user daily caps, the per-minute rate limit and the AI allowance are all bypassed, so a public deploy would answer without any ceiling on spend. The server logs a warning on every boot while it is on, `/api/assistant/status` reports `limits: "off"`, and the widget's footer ring reads "dev" instead of a percentage.
+
 - Dish photos uploaded through the admin live on the container's disk; Render's free plan
   wipes them on redeploy. Move to object storage (S3/Cloudinary) before production.
 - Older orders have wrong dates (the `Date.now()` vs `Date.now` default bug, since fixed).

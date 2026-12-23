@@ -22,8 +22,6 @@ export const NUTRIENTS = [
 
 export const EMPTY_FACTS = {
   ingredients: [],
-  allergens: [],
-  diet: [],
   heat: 0,
   preparation: '',
   servingNote: '',
@@ -32,13 +30,15 @@ export const EMPTY_FACTS = {
 }
 
 // A dish from the API may predate these fields.
+// Allergens and diet are not loaded or saved here: they are derived from the
+// ingredients by the server (backend/config/ingredients.js) and shown in the
+// slip read-only. Sending them back would freeze a copy in the database and
+// the derivation could never correct it.
 export const factsOf = (dish = {}) => ({
   ingredients: Array.isArray(dish.ingredients) ? dish.ingredients : [],
-  allergens: Array.isArray(dish.allergens) ? dish.allergens : [],
-  diet: Array.isArray(dish.diet) ? dish.diet : [],
   heat: Number(dish.heat) || 0,
   preparation: dish.preparation ?? '',
-  servingNote: dish.servingNote ?? '',
+  servingNote: (dish.servingNote ?? '').replace(/^./, (c) => c.toUpperCase()),
   nutrition: dish.nutrition && typeof dish.nutrition === 'object' ? dish.nutrition : {},
   nutritionSource: dish.nutritionSource ?? '',
 })
@@ -46,19 +46,16 @@ export const factsOf = (dish = {}) => ({
 // How much of the kitchen card is filled in, for the "3 of 5" hint.
 export const factsFilled = (facts) => [
   facts.ingredients.length > 0,
-  facts.allergens.length > 0 || facts.diet.length > 0,
   Boolean(facts.preparation),
   Boolean(facts.servingNote),
   Object.keys(facts.nutrition).length > 0,
 ].filter(Boolean).length
 
-export const FACTS_PARTS = 5
+export const FACTS_PARTS = 4
 
 // FormData carries text, so lists and the nutrition object travel as JSON.
 export const appendFacts = (form, facts) => {
   form.append('ingredients', JSON.stringify(facts.ingredients))
-  form.append('allergens', JSON.stringify(facts.allergens))
-  form.append('diet', JSON.stringify(facts.diet))
   form.append('heat', String(facts.heat))
   form.append('preparation', facts.preparation)
   form.append('servingNote', facts.servingNote)

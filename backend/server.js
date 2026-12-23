@@ -9,6 +9,7 @@ import 'dotenv/config.js'
 import cartRouter from "./routes/cartRoute.js"
 import orderRouter from "./routes/orderRoute.js"
 import adminRouter from "./routes/adminRoute.js"
+import assistantRouter from "./routes/assistantRoute.js"
 
 
 // app config
@@ -27,6 +28,7 @@ connectDB();
 
 // API endpoint
 app.use("/api/food",foodRouter)
+app.use("/api/assistant",assistantRouter)
 // Dish photos. The database stores the original names (…png); when a WebP
 // copy sits next to the file (backend/scripts/convert-uploads-webp.py) and
 // the browser accepts WebP, send that instead: ~10x smaller, same picture.

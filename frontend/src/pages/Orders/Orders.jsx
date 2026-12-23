@@ -4,6 +4,7 @@ import './Orders.css'
 import { StoreActionsContext, StoreContext } from '../../context/StoreContext'
 import { api, imageUrl } from '../../services/api'
 import { formatPrice } from '../../utils/format'
+import { formatOrderDate, isCancelled, orderNumber, stepOf } from '../../utils/orders'
 import { prefersReducedMotion } from '../../utils/motion'
 import { scrollToSection } from '../../utils/scrollTo'
 import { useOpenSlip } from '../../hooks/useOpenSlip'
@@ -20,29 +21,6 @@ const TABS = [
   ['active', 'In progress'],
   ['done', 'Delivered'],
 ]
-
-// Order status text (set by the kitchen/admin) → step 0, 1 or 2.
-// New orders are "Food Processing"; "Out for delivery" and "Delivered" follow.
-// "Cancelled" (set by the admin) is not a step; see isCancelled.
-const isCancelled = (status = '') => status.toLowerCase().startsWith('cancel')
-const stepOf = (status = '') => {
-  const s = status.toLowerCase()
-  if (s.includes('out for') || s.includes('on the way')) return 1
-  if (s.includes('deliver')) return 2
-  return 0
-}
-
-// A short, readable order number from the database id.
-const orderNumber = (id) => `D-${String(id).slice(-6).toUpperCase()}`
-
-const formatDate = (value) => {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
-  const today = new Date()
-  if (date.toDateString() === today.toDateString()) return `Today, ${time}`
-  return `${date.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${time}`
-}
 
 // Kitchen → rider → home, with the current step glowing.
 const Tracker = ({ step }) => (
@@ -203,7 +181,7 @@ const Orders = () => {
                 </div>
 
                 <div className='order-main'>
-                  <p className='order-meta'>Order {orderNumber(order._id)} · {formatDate(order.date)}</p>
+                  <p className='order-meta'>Order {orderNumber(order._id)} · {formatOrderDate(order.date)}</p>
                   <h3 className='order-dishes'>{order.items.map((item) => `${item.name} ×${item.quantity}`).join(', ')}</h3>
                   {cancelled
                     ? <p className='order-cancelled' role='status'>Cancelled by the restaurant. Sorry about that!</p>

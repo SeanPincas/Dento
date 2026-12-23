@@ -1,14 +1,20 @@
 import { log } from "console";
+import { withFacts } from "../utils/deriveFacts.js"
+import { INGREDIENTS, PREPARATION_WATCH } from "../config/ingredients.js"
+import { NUTRIENT_NOTES, WATCH_NOTES } from "../config/nutrientNotes.js"
 import foodModel from "../models/foodModel.js";
 import fs from 'fs';
 import { ALLERGENS, DIETS, parseFreeList, parseHeat, parseList, parseNutrition, parsePreparation } from "../config/dishFacts.js";
 
 // The dish facts the assistant reads. Unknown or blank values are dropped, so
 // a field is either true or absent.
+// Allergens and diet are derived from the ingredients at read time, so the
+// slip no longer sends them. They are still accepted here as an override for
+// anything the table gets wrong — absent means "leave it to the derivation".
 const dishFacts = (body) => ({
     ingredients: parseFreeList(body.ingredients),
-    allergens: parseList(body.allergens, ALLERGENS),
-    diet: parseList(body.diet, DIETS),
+    ...(body.allergens === undefined ? {} : { allergens: parseList(body.allergens, ALLERGENS) }),
+    ...(body.diet === undefined ? {} : { diet: parseList(body.diet, DIETS) }),
     heat: parseHeat(body.heat),
     preparation: parsePreparation(body.preparation),
     servingNote: String(body.servingNote ?? "").trim().slice(0, 120),
@@ -42,8 +48,11 @@ const addFood = async (req, res) => {
 // All Food List
 const listFood = async (req,res) => {
     try {
-        const foods = await foodModel.find({})
-        res.json({success:true,data:foods})
+        const foods = await foodModel.find({}).lean()
+        // Allergens, nutrients, watch flags and diet are derived here rather
+        // than stored, so a correction in config/ingredients.js reaches every
+        // dish on the next request.
+        res.json({success:true,data:foods.map(withFacts)})
     } catch (error) {
         console.log(error)
         res.json({success:false,message:"Error"})
@@ -97,4 +106,21 @@ const removeFood = async(req,res) => {
     }
 }
 
-export { addFood, listFood, updateFood, removeFood};
+// The dish slip previews what an ingredient brings as you type it, so it
+// needs the table. Served rather than bundled: one source of truth.
+const ingredientTable = async (req, res) => {
+    try {
+        res.json({
+            success: true,
+            ingredients: INGREDIENTS,
+            preparationWatch: PREPARATION_WATCH,
+            nutrientNotes: NUTRIENT_NOTES,
+            watchNotes: WATCH_NOTES,
+        })
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: "Error" })
+    }
+}
+
+export { addFood, listFood, updateFood, removeFood, ingredientTable };
