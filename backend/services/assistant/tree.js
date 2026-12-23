@@ -202,6 +202,19 @@ const moodOf = (q) => Object.values(MOODS).find(({ words }) => {
     return new RegExp(`^(?:${word})(?: (?:one|dish|food|drink)s?)?(?: please)?[.!?]*$|\\b(?:something|anything)\\b.*\\b${word}\\b|\\b${word} (?:dishes|food|options|drinks)\\b`).test(q)
 })
 
+// Talk about the weather asks for the opposite: a hot day wants cold food.
+const weather = (word) => new RegExp(
+    `\\b(?:it'?s|it is|so|very|really|too|feeling|i(?:'m| am)|im) (?:(?:so|very|really|too|quite) )?${word}\\b`
+    + `|\\b${word} (?:today|tonight|outside|weather|day|afternoon|evening|morning)\\b`)
+const HOT_WEATHER = weather('(?:hot|warm|humid)')
+const COLD_WEATHER = weather('(?:cold|chilly|freezing|rainy|raining)')
+const weatherMood = (q) => {
+    if (/\b(?:something|anything) (?:hot|warm|cold|chilled)\b/.test(q)) return null // they said what they want
+    if (HOT_WEATHER.test(q)) return { fits: MOODS.cold.fits, lead: 'On a hot day, something cold helps' }
+    if (COLD_WEATHER.test(q)) return { fits: MOODS.hot.fits, lead: 'On a day like this, something warm helps' }
+    return null
+}
+
 // Options that lead back out of a dish, into the other two modes. Each label
 // names the dish, so the next message carries its own context.
 const afterDish = (dish, { skip = '', extra = [] } = {}) => {
@@ -516,6 +529,16 @@ export const treeAnswer = (question, data = {}) => {
     // Ahead of the moods, so "a sweet with no sugar" is not answered with cake.
     if (!dish && SUGAR_ASKED.test(q)) return sugarAnswer(dishes, category, q)
 
+    // --- the weather ------------------------------------------------------
+    const forecast = dish ? null : weatherMood(q)
+    if (forecast) {
+        const list = byRating(scope.filter(forecast.fits)).slice(0, LIST_LIMIT)
+        if (list.length) {
+            const all = forecast.fits === MOODS.cold.fits ? 'Something cold' : 'Something hot'
+            return { text: `${forecast.lead}${here}. Tap Add on anything you like.`, dishes: list.map(card), options: [all, BROWSE] }
+        }
+    }
+
     // --- mood: sweet, saucy, cold, hot -----------------------------------
     // Ahead of "popular", which would otherwise read "hot" as trending.
     const mood = dish ? null : moodOf(q)
@@ -547,7 +570,8 @@ export const treeAnswer = (question, data = {}) => {
         )
     }
 
-    if (/trending|this week|right now|tonight.*popular|hot/.test(q) && /trend|week|now|hot/.test(q)) {
+    // "hot" on its own is food or weather, so only "what's hot" means trending.
+    if (/trending|this week|right now|tonight.*popular|what(?:'?s| is) hot|hot (?:right )?now/.test(q) && /trend|week|now|hot/.test(q)) {
         const rows = topByCount(scope, trending)
         if (rows.length) {
             return countedAnswer(rows, {
