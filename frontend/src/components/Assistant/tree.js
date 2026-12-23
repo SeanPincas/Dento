@@ -96,6 +96,34 @@ const heaviestFirst = (list) => [...list].sort((a, b) => (kcalOf(b) || Number(b.
 
 const allergensOf = (dishes) => [...new Set(dishes.flatMap((d) => d.allergens ?? []))]
 
+// Sugar is judged from the ingredient list: the menu records no grams of it. A
+// dish with nothing listed is never counted as free of it.
+const SUGAR_ASKED = /diabet|blood sugar|sugar[ -]?free|(?:no|low|less|without|zero)(?: added)? sugar/
+const SWEET_ASKED = /dess?ert|sweet|cake/
+const SUGARY = /sugar|syrup|honey|mirin|red bean|condensed milk|whipped cream|custard|sweet|jam|chocolate|sakura denbu|tonkatsu sauce/
+const noAddedSugar = (dish) => Boolean(dish.ingredients?.length)
+    && !/dessert|cake/i.test(dish.category)
+    && !dish.ingredients.some((name) => SUGARY.test(lower(name)))
+    && !(dish.watch ?? []).includes('added sugar')
+
+// Desserts are answered with drinks, the nearest thing to a sweet course that
+// has no sugar listed.
+const sugarAnswer = (dishes, category, q) => {
+    const wantsSweet = SWEET_ASKED.test(q) || /dessert|cake/i.test(category ?? '')
+    const pool = inCategory(dishes, wantsSweet ? 'Teas' : category)
+    const list = byRating(pool.filter(noAddedSugar)).slice(0, LIST_LIMIT)
+    const facts = wantsSweet
+        ? 'Every dessert and cake we serve has added sugar, and the kitchen has not listed how much.'
+        : 'The kitchen has not listed how much sugar is in each dish.'
+    if (!list.length) return { text: withCare(`${facts} I cannot find one there without added sugar.`, q), options: [BROWSE, CHOOSE] }
+    const lead = wantsSweet ? 'For something after your meal, these teas list no added sugar' : 'These list no added sugar'
+    return {
+        text: withCare(`${facts} ${lead}.`, q),
+        dishes: list.map(card),
+        options: [BROWSE, CHOOSE],
+    }
+}
+
 // ---- wording ------------------------------------------------------------
 
 const withCare = (text, q) => (HEALTH.test(q) ? `${text}${text.includes('\n') ? '\n' : ' '}${CARE_LINE}` : text)
@@ -472,6 +500,10 @@ export const treeAnswer = (question, data = {}) => {
     if (/fee|delivery cost|how much.*deliver/.test(q)) {
         return { text: 'Delivery is a flat fee added at checkout, and the price on each dish is what you pay for it.', options: [BROWSE, CHOOSE] }
     }
+
+    // --- sugar: diabetes, sugar-free --------------------------------------
+    // Ahead of the moods, so "a sweet with no sugar" is not answered with cake.
+    if (!dish && SUGAR_ASKED.test(q)) return sugarAnswer(dishes, category, q)
 
     // --- mood: sweet, saucy, cold, hot -----------------------------------
     // Ahead of "popular", which would otherwise read "hot" as trending.
