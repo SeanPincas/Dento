@@ -451,6 +451,9 @@
 .asst-list small em { font-style: normal; font-weight: 700; color: #033500; }
 .asst-list button:disabled { opacity: 0.6; cursor: default; }
 .asst-prop li small { display: block; font-size: 11px; color: #8a6a3f; }
+/* Order list: quantity and price each in their own column, so rows line up. */
+.asst-qty { flex: none; min-width: 30px; text-align: center; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+.asst-price { flex: none; min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
 .asst-tray { cursor: pointer; }
 .asst-tray button.asst-tray-view { flex: 1; min-width: 0; padding: 0; border: none; border-radius: 6px; background: none; text-align: left; }
 .asst-tray-view small { text-decoration: underline; }
