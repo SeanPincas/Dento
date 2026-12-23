@@ -165,6 +165,12 @@ export const describe = (dish) => {
 // Read from what the kitchen listed: ingredients and how it is prepared.
 const has = (dish, pattern) => (dish.ingredients ?? []).some((name) => pattern.test(lower(name)))
 const prepared = (dish, ...ways) => ways.includes(lower(dish.preparation ?? ''))
+// Served cold or at room temperature, though the preparation field may not say
+// so: every salad, roll and sushi, and the dishes named here.
+const COLD_NAMES = /kombucha|iced|^soba$|cheesecake|shortcake|tuna sando|tamago sando|ham and cheese sando/i
+const isCold = (d) => prepared(d, 'chilled', 'raw', 'pickled')
+    || /salad|rolls|sushi/i.test(d.category) || COLD_NAMES.test(d.name)
+
 const MOODS = {
     sweet: {
         words: /sweet/,
@@ -180,16 +186,15 @@ const MOODS = {
     cold: {
         words: /cold|chilled|refreshing/,
         lead: 'These are served cold',
-        fits: (d) => prepared(d, 'chilled', 'raw', 'pickled') || /kombucha|iced/i.test(d.name),
+        fits: isCold,
     },
     hot: {
         words: /hot|warm/,
         lead: 'These will warm you up',
-        fits: (d) => !prepared(d, 'chilled', 'raw', 'pickled') && !/kombucha|iced/i.test(d.name)
-            && (prepared(d, 'boiled', 'simmered', 'grilled', 'stir-fried', 'deep-fried') || /ramen|udon|soba|tanmen|tsukemen|pasta|tea\b/i.test(d.name)),
+        fits: (d) => !isCold(d)
+            && (prepared(d, 'boiled', 'simmered', 'grilled', 'stir-fried', 'deep-fried') || /ramen|udon|tanmen|tsukemen|pasta|tea\b/i.test(d.name)),
     },
 }
-const MOOD_LIMIT = 8
 
 // "something cold", "anything sweet in teas", or just "hot".
 const moodOf = (q) => Object.values(MOODS).find(({ words }) => {
@@ -515,7 +520,7 @@ export const treeAnswer = (question, data = {}) => {
     // Ahead of "popular", which would otherwise read "hot" as trending.
     const mood = dish ? null : moodOf(q)
     if (mood) {
-        const list = byRating(scope.filter(mood.fits)).slice(0, MOOD_LIMIT)
+        const list = byRating(scope.filter(mood.fits)) // all of them: a cut list looks like dishes are missing
         if (!list.length) return { text: `I cannot find one like that${here}.`, options: [BROWSE, CHOOSE] }
         return {
             text: `${mood.lead}${here}. Tap Add on anything you like.`,
