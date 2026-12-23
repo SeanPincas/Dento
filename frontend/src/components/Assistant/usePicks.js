@@ -1,8 +1,9 @@
-import { useContext, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { StoreContext, StoreActionsContext } from '../../context/StoreContext'
 import { formatPrice } from '../../utils/format'
 import { mergePicks } from './slipLines'
+import { loadPicks, savePicks } from './pickStorage'
 
 // The order being put together in the chat: everything tapped or asked for,
 // kept here until Confirm order. That puts it on the slip and opens payment;
@@ -11,7 +12,7 @@ export const usePicks = ({ commit, setTurns, onConfirmed }) => {
   const { token, cartItems } = useContext(StoreContext)
   const { setShowLogin } = useContext(StoreActionsContext)
   const navigate = useNavigate()
-  const [all, setAll] = useState([])
+  const [all, setAll] = useState(loadPicks)
   // Read by replies that arrive after more has been tapped.
   const latest = useRef(all)
   const [busy, setBusy] = useState(false)
@@ -20,6 +21,7 @@ export const usePicks = ({ commit, setTurns, onConfirmed }) => {
   const put = (list) => {
     latest.current = list
     setAll(list)
+    savePicks(list)
     setError('')
   }
 
@@ -56,6 +58,16 @@ export const usePicks = ({ commit, setTurns, onConfirmed }) => {
   }
 
   const clear = () => put([])
+
+  // Signing out drops the picks with the rest of that account's order.
+  const wasSignedIn = useRef(false)
+  useEffect(() => {
+    if (token) wasSignedIn.current = true
+    else if (wasSignedIn.current) {
+      wasSignedIn.current = false
+      clear()
+    }
+  }, [token]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const confirm = async () => {
     if (busy) return

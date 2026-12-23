@@ -398,7 +398,7 @@ const Assistant = () => {
             <div className='asst-tray' onClick={(e) => { if (!e.target.closest('button')) viewList() }}>
               <button type='button' className='asst-tray-view' onClick={viewList}>
                 <b>{tray.all.reduce((n, row) => n + row.qty, 0)} to confirm · {formatPrice(tray.all.reduce((n, row) => n + row.price * row.qty, 0))}</b>
-                <small role={tray.error ? 'alert' : undefined}>{tray.error || 'View order list'}</small>
+                <small role={tray.error ? 'alert' : undefined}>{tray.error || `View order list${readOrder().onSlip ? ` · ${readOrder().onSlip} already on slip` : ''}`}</small>
               </button>
               <button type='button' onClick={tray.clear} disabled={tray.busy}>Clear</button>
               <button type='button' className='is-main' onClick={tray.confirm} disabled={tray.busy}>{tray.busy ? 'Saving…' : 'Confirm order'}</button>
